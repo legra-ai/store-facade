@@ -3,7 +3,9 @@ updates:
   - package-ecosystem: cargo
     directory: /
     schedule:
-      interval: daily
+      interval: cron
+      cronjob: "40 8 * * *"
+      timezone: Etc/UTC
     allow:
       - dependency-type: all
     groups:
@@ -19,7 +21,9 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: daily
+      interval: cron
+      cronjob: "40 8 * * *"
+      timezone: Etc/UTC
     groups:
       shared-actions:
         patterns: ['legra-ai/github-actions*']
