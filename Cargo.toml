@@ -7,7 +7,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.2.1"
 authors = ["Jacobus Geluk <jacobus.geluk@dataroad.com>"]
 edition = "2024"
 rust-version = "1.99.1"
@@ -20,8 +20,8 @@ store-facade-model = { path = "crates/store-facade-model" }
 oxigraph = { version = "0.5.13", features = ["rdf-12"] }
 blake3 = "1.8.7"
 futures-core = "0.3.34"
-iri-rfc3987 = "=0.3.4"
-rdf-structural-model = "=0.6.0"
+iri-rfc3987 = "=0.3.9"
+rdf-structural-model = "=0.7.1"
 serde = { version = "1", features = ["derive"] }
 thiserror = "2"
 tokio-util = { version = "0.7.20", default-features = false }
