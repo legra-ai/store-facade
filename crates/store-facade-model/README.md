@@ -50,6 +50,3 @@ let read_back = StoreDescription::from_triples(
 assert_eq!(read_back, description);
 # Ok::<(), store_facade_model::FacadeError>(())
 ```
-
-Licensed under either of Apache License, Version 2.0 or MIT license at your
-option.
