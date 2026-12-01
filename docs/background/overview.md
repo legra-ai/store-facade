@@ -12,11 +12,11 @@ A technical catalog helps callers choose a store by characteristics such as avai
 
 ## Deployment modes
 
-The proposed `StoreFacade` Rust library runs in an application or inside the HTTP service binary. Both use the same execution runtime and backend bindings. The proposed `StoreFacadeClient` connects to a hosted facade. Standard SPARQL clients can use the store-specific HTTP endpoints directly. Python packages are planned for the model, runtime and service, and remote client.
+The `StoreFacade` Rust library runs in an application. A future HTTP service binary will host the same execution runtime and use the same backend bindings. The proposed `StoreFacadeClient` connects to a hosted facade. Standard SPARQL clients can use the store-specific HTTP endpoints directly. Python packages are planned for the model, runtime and service, and remote client.
 
 ## Implementation status
 
-The repository contains the shared Rust model, an embedded Oxigraph binding for in-memory and on-disk stores, and a capability contract suite. The model is published on [crates.io](https://crates.io/crates/store-facade-model). The runtime, remote client, HTTP API, catalog, and other extensions described here are design work.
+The repository contains the shared Rust model, an embedded Oxigraph binding for in-memory and on-disk stores, and a capability contract suite. The embedded runtime opens one configured binding and provides description lookup and streaming queries by Store IRI. The model is published on [crates.io](https://crates.io/crates/store-facade-model). The remote client, HTTP API, catalog, and other extensions described here are design work.
 
 ## Background topics
 

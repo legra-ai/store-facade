@@ -1,0 +1,23 @@
+[package]
+name = "store-facade"
+description = "Embedded runtime for querying logical stores"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+store-facade-model.workspace = true
+tokio-util.workspace = true
+
+[dev-dependencies]
+futures-util.workspace = true
+rdf-structural-model.workspace = true
+store-facade-oxigraph = { path = "../store-facade-oxigraph" }
+tokio.workspace = true
+
+[lints]
+workspace = true
