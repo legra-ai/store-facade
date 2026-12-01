@@ -25,6 +25,3 @@ Capabilities the model offers no request surface for yet
 (`sf:GraphStoreProtocol`, `sf:FullTextSearch`) have no positive check: a
 binding that declares one fails its contract test until the model can
 express the capability.
-
-Licensed under either of Apache License, Version 2.0 or MIT license at your
-option.

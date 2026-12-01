@@ -33,6 +33,3 @@ derived description, which declares:
 
 The crate passes the `store-facade-contract` suite with in-memory and on-disk
 storage, with and without a union default graph.
-
-Licensed under either of Apache License, Version 2.0 or MIT license at your
-option.

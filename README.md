@@ -21,8 +21,3 @@ architecture and planned service capabilities.
 
 See [decision 0001](docs/decisions/0001-store-facade-scope-and-naming.md) for
 the scope and the naming ruling.
-
-## License
-
-Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
-[MIT license](LICENSE-MIT) at your option.
