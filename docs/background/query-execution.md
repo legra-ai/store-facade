@@ -1,0 +1,32 @@
+---
+title: Query Execution and Portability
+parent: Store Facade Background
+nav_order: 2
+permalink: /background/query-execution/
+---
+
+# Query Execution and Portability
+
+The proposed HTTP facade starts with query and update endpoints that follow the [SPARQL Protocol](https://www.w3.org/TR/sparql11-protocol/). A caller can supply a store-specific URL or a store selector on a shared endpoint. Every selector resolves to a canonical Store IRI before authorisation and dispatch. Graph Store Protocol support and deployment remain open. Cypher and GraphQL are planned after SPARQL.
+
+## Structured preparation
+
+The runtime parses the source statement into a structured representation and retains its source spans. It resolves authorised logical `SERVICE` targets, checks capabilities, and lowers supported constructs for the selected binding. The return path preserves the requested projection and RDF term semantics. Source maps let public diagnostics refer to the original statement and logical store.
+
+Initial logical federation targets are fixed IRIs registered with the facade. For example:
+
+```sparql
+SELECT ?s WHERE {
+  SERVICE <https://example.org/stores/analytics> {
+    ?s a <https://example.org/Observation> .
+  }
+}
+```
+
+The owning facade supplies the execution destination. Each target has its own authorisation and dialect context. Variable targets require execution-time checks and are a separately declared capability. The [SPARQL federation semantics](https://www.w3.org/TR/sparql11-federated-query/) apply to query evaluation, including `SERVICE SILENT`. Admission and access checks still apply to every target.
+
+## Dialects and reasoning
+
+Standard SPARQL is the default. A versioned source-dialect profile can admit a documented subset of vendor constructs. A backend substitution must preserve the profile's semantics. Cross-backend fixtures should cover RDF term fidelity, variable scope, ordering, and failure behaviour. The facade returns a typed error for unsupported constructs.
+
+A logical store may later offer portable entailment through a backend reasoner or a configured facade reasoner. An initial materialisation design places derived triples in a dedicated graph and publishes the exact regime and scope. Changes to assertions, rules, or derived data affect the effective store version. The inferred view only reports ready when it is consistent with the published state.

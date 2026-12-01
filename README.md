@@ -16,6 +16,9 @@ Only `store-facade-model` is published for now: the shared release pipeline
 publishes one crate per repository, so `store-facade-oxigraph` stays
 `publish = false` until it publishes several crates in dependency order.
 
+Start with the [Store Facade background](docs/background/overview.md) for the
+architecture and planned service capabilities.
+
 See [decision 0001](docs/decisions/0001-store-facade-scope-and-naming.md) for
 the scope and the naming ruling.
 
