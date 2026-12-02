@@ -6,6 +6,7 @@ use store_facade::StoreFacade;
 use store_facade_model::vocabulary::{
     EXACT_LITERAL_PRESERVATION,
     SPARQL11_QUERY,
+    UNION_DEFAULT_GRAPH,
 };
 use store_facade_model::{
     FacadeError,
@@ -30,8 +31,9 @@ use store_facade_oxigraph::{
 use tokio_util::sync::CancellationToken;
 
 const SALES: &str = "https://example.org/stores/sales";
+const ANALYTICS: &str = "https://example.org/stores/analytics";
 
-fn open() -> StoreFacade<OxigraphStore> {
+fn binding(iri: &str, slug: &str, config: OxigraphConfig) -> StoreBinding<OxigraphConfig> {
     let mut labels = StoreLabels::new();
     labels
         .insert(StoreLabel::new(
@@ -39,15 +41,22 @@ fn open() -> StoreFacade<OxigraphStore> {
             LabelText::try_new("Sales").unwrap(),
         ))
         .unwrap();
-    let binding = StoreBinding::try_new(
-        StoreIri::try_new(SALES).unwrap(),
-        StoreSlug::try_new("sales").unwrap(),
+    StoreBinding::try_new(
+        StoreIri::try_new(iri).unwrap(),
+        StoreSlug::try_new(slug).unwrap(),
         labels,
         ImplementationName::try_new(OxigraphBinder::IMPLEMENTATION).unwrap(),
-        OxigraphConfig::new(OxigraphStorage::InMemory),
+        config,
     )
-    .unwrap();
-    StoreFacade::bind(&OxigraphBinder, binding).unwrap()
+    .unwrap()
+}
+
+fn memory() -> OxigraphConfig {
+    OxigraphConfig::new(OxigraphStorage::InMemory)
+}
+
+fn open() -> StoreFacade<OxigraphStore> {
+    StoreFacade::bind(&OxigraphBinder, [binding(SALES, "sales", memory())]).unwrap()
 }
 
 fn request(target: &str) -> QueryRequest {
@@ -80,11 +89,11 @@ async fn rejects_the_wrong_store_and_an_unsupported_capability() {
     let wrong_store = request("https://example.org/stores/other");
     assert!(matches!(
         facade.description(wrong_store.store()),
-        Err(FacadeError::StoreMismatch { .. })
+        Err(FacadeError::UnknownStore { .. })
     ));
     assert!(matches!(
         facade.query(wrong_store, CancellationToken::new()).await,
-        Err(FacadeError::StoreMismatch { .. })
+        Err(FacadeError::UnknownStore { .. })
     ));
     let unsupported = request(SALES)
         .requiring(EXACT_LITERAL_PRESERVATION)
@@ -109,4 +118,65 @@ async fn reports_cancellation_in_the_result_stream() {
         Some(Err(FacadeError::Cancelled))
     ));
     assert!(results.next().await.is_none());
+}
+
+#[tokio::test]
+async fn routes_by_iri_to_each_stores_effective_capabilities() {
+    let facade = StoreFacade::bind(
+        &OxigraphBinder,
+        [
+            binding(SALES, "sales", memory()),
+            binding(ANALYTICS, "analytics", memory().with_union_default_graph()),
+        ],
+    )
+    .unwrap();
+    let analytics = request(ANALYTICS).requiring(UNION_DEFAULT_GRAPH).unwrap();
+    assert_eq!(
+        facade
+            .description(analytics.store())
+            .unwrap()
+            .slug()
+            .as_str(),
+        "analytics"
+    );
+    let mut results = facade
+        .query(analytics, CancellationToken::new())
+        .await
+        .unwrap();
+    assert!(matches!(
+        results.next().await,
+        Some(Ok(ResultItem::Boolean(true)))
+    ));
+    let sales = request(SALES).requiring(UNION_DEFAULT_GRAPH).unwrap();
+    assert!(matches!(
+        facade.query(sales, CancellationToken::new()).await,
+        Err(FacadeError::MissingCapabilities(_))
+    ));
+}
+
+#[test]
+fn rejects_duplicate_iris_at_startup() {
+    let result = StoreFacade::bind(
+        &OxigraphBinder,
+        [
+            binding(SALES, "sales", memory()),
+            binding(SALES, "other", memory()),
+        ],
+    );
+    assert!(matches!(result, Err(FacadeError::DuplicateStore { .. })));
+}
+
+#[test]
+fn rejects_configuration_past_the_store_limit() {
+    let bindings = (0..=StoreFacade::<OxigraphStore>::MAX_STORES).map(|index| {
+        binding(
+            &format!("https://example.org/stores/{index}"),
+            "sales",
+            memory(),
+        )
+    });
+    assert!(matches!(
+        StoreFacade::bind(&OxigraphBinder, bindings),
+        Err(FacadeError::StoreLimitExceeded { .. })
+    ));
 }

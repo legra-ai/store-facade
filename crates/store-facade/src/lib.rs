@@ -1,4 +1,7 @@
-//! Embedded runtime for querying a logical store through its operator binding.
+//! Embedded runtime for querying logical stores through operator bindings.
+
+use std::collections::BTreeMap;
+use std::collections::btree_map::Entry;
 
 use store_facade_model::{
     Binder,
@@ -12,60 +15,95 @@ use store_facade_model::{
 };
 use tokio_util::sync::CancellationToken;
 
-/// An embedded facade serving one configured logical store.
+/// An embedded facade serving stores opened by one binder.
 ///
-/// Construct it at application startup, then use the Store IRI to read its
-/// description and submit queries without starting an HTTP listener.
+/// Construct it at application startup, then use the Store IRI to read a
+/// description or submit a query without starting an HTTP listener.
 pub struct StoreFacade<S> {
-    store: S,
+    // bounded: at most MAX_STORES operator-configured bindings.
+    stores: BTreeMap<StoreIri, S>,
 }
 
 impl<S: QueryStore> StoreFacade<S> {
-    /// Opens the configured store using its binder.
+    /// Maximum number of bindings accepted by this embedded facade.
+    pub const MAX_STORES: usize = 64;
+
+    /// Opens the configured stores using their binder.
     ///
     /// # Errors
     ///
-    /// Returns the binder's error if opening fails, or
-    /// [`FacadeError::StoreMismatch`] if the binder opened the wrong store.
-    pub fn bind<B>(binder: &B, binding: StoreBinding<B::Config>) -> Result<Self, FacadeError>
+    /// Returns an error for duplicate Store IRIs, too many bindings, failures
+    /// opening a store, or a binder returning a store with an unexpected IRI.
+    pub fn bind<B>(
+        binder: &B,
+        bindings: impl IntoIterator<Item = StoreBinding<B::Config>>,
+    ) -> Result<Self, FacadeError>
     where
         B: Binder<Store = S>,
     {
-        let expected = binding.store().clone();
-        let facade = Self {
-            store: binder.bind(binding)?,
-        };
-        facade.description(&expected)?;
-        Ok(facade)
+        // bounded: validate at most MAX_STORES entries before opening stores.
+        let mut configured = BTreeMap::new();
+        for binding in bindings {
+            if configured.len() == Self::MAX_STORES {
+                return Err(FacadeError::StoreLimitExceeded {
+                    limit: Self::MAX_STORES,
+                });
+            }
+            match configured.entry(binding.store().clone()) {
+                Entry::Vacant(entry) => entry.insert(binding),
+                Entry::Occupied(entry) => {
+                    return Err(FacadeError::DuplicateStore {
+                        store: Box::new(entry.key().clone()),
+                    });
+                }
+            };
+        }
+
+        let mut stores = BTreeMap::new();
+        for (expected, binding) in configured {
+            let store = binder.bind(binding)?;
+            let actual = store.description().iri();
+            if actual != &expected {
+                return Err(FacadeError::StoreMismatch {
+                    requested: Box::new(expected),
+                    actual: Box::new(actual.clone()),
+                });
+            }
+            stores.insert(expected, store);
+        }
+        Ok(Self { stores })
     }
 
     /// Reads the public description for the specified Store IRI.
     ///
     /// # Errors
     ///
-    /// [`FacadeError::StoreMismatch`] if this facade serves a different store.
+    /// [`FacadeError::UnknownStore`] if no binding serves the IRI.
     pub fn description(&self, store: &StoreIri) -> Result<&StoreDescription, FacadeError> {
-        let description = self.store.description();
-        if description.iri() != store {
-            return Err(FacadeError::StoreMismatch {
-                requested: Box::new(store.clone()),
-                actual: Box::new(description.iri().clone()),
-            });
-        }
-        Ok(description)
+        Ok(self.store(store)?.description())
     }
 
     /// Checks and starts a query, preserving the backend's fallible stream.
     ///
     /// # Errors
     ///
-    /// Returns a request-validation, cancellation or execution error as
-    /// specified by [`QueryStore::query`].
+    /// Returns [`FacadeError::UnknownStore`] if no binding serves the IRI, or
+    /// an error specified by [`QueryStore::query`].
     pub async fn query(
         &self,
         request: QueryRequest,
         cancellation: CancellationToken,
     ) -> Result<CancellableStream<S::Stream>, FacadeError> {
-        self.store.query(request, cancellation).await
+        self.store(request.store())?
+            .query(request, cancellation)
+            .await
+    }
+
+    fn store(&self, iri: &StoreIri) -> Result<&S, FacadeError> {
+        self.stores
+            .get(iri)
+            .ok_or_else(|| FacadeError::UnknownStore {
+                store: Box::new(iri.clone()),
+            })
     }
 }

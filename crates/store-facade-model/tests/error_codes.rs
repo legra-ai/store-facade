@@ -37,6 +37,9 @@ fn the_catalogue_is_pinned() {
             "timeout",
             "invalid-implementation-name",
             "binding-mismatch",
+            "unknown-store",
+            "duplicate-store",
+            "store-limit-exceeded",
         ]
     );
     let unique: BTreeSet<ErrorCode> = FacadeError::CODES.into_iter().collect();
