@@ -131,6 +131,24 @@ pub enum FacadeError {
         /// A technology-neutral explanation.
         message: String,
     },
+    /// No store is configured for the requested IRI.
+    #[error("unknown store <{store}>")]
+    UnknownStore {
+        /// The requested Store IRI.
+        store: Box<StoreIri>,
+    },
+    /// More than one binding claims the same Store IRI.
+    #[error("duplicate binding for store <{store}>")]
+    DuplicateStore {
+        /// The repeated Store IRI.
+        store: Box<StoreIri>,
+    },
+    /// The embedded facade cannot open more configured stores.
+    #[error("configured store limit of {limit} exceeded")]
+    StoreLimitExceeded {
+        /// Maximum number of stores.
+        limit: usize,
+    },
 }
 
 impl FacadeError {
@@ -178,8 +196,15 @@ impl FacadeError {
     /// Code of [`FacadeError::BindingMismatch`].
     pub const CODE_BINDING_MISMATCH: ErrorCode = ErrorCode::new("binding-mismatch");
 
+    /// Code of [`FacadeError::UnknownStore`].
+    pub const CODE_UNKNOWN_STORE: ErrorCode = ErrorCode::new("unknown-store");
+    /// Code of [`FacadeError::DuplicateStore`].
+    pub const CODE_DUPLICATE_STORE: ErrorCode = ErrorCode::new("duplicate-store");
+    /// Code of [`FacadeError::StoreLimitExceeded`].
+    pub const CODE_STORE_LIMIT_EXCEEDED: ErrorCode = ErrorCode::new("store-limit-exceeded");
+
     /// The complete catalogue, in declaration order.
-    pub const CODES: [ErrorCode; 21] = [
+    pub const CODES: [ErrorCode; 24] = [
         Self::CODE_INVALID_STORE_IRI,
         Self::CODE_INVALID_STORE_SLUG,
         Self::CODE_INVALID_CAPABILITY,
@@ -201,6 +226,9 @@ impl FacadeError {
         Self::CODE_TIMEOUT,
         Self::CODE_INVALID_IMPLEMENTATION_NAME,
         Self::CODE_BINDING_MISMATCH,
+        Self::CODE_UNKNOWN_STORE,
+        Self::CODE_DUPLICATE_STORE,
+        Self::CODE_STORE_LIMIT_EXCEEDED,
     ];
 
     /// This error's stable code.
@@ -228,6 +256,9 @@ impl FacadeError {
             Self::Timeout => Self::CODE_TIMEOUT,
             Self::InvalidImplementationName { .. } => Self::CODE_INVALID_IMPLEMENTATION_NAME,
             Self::BindingMismatch { .. } => Self::CODE_BINDING_MISMATCH,
+            Self::UnknownStore { .. } => Self::CODE_UNKNOWN_STORE,
+            Self::DuplicateStore { .. } => Self::CODE_DUPLICATE_STORE,
+            Self::StoreLimitExceeded { .. } => Self::CODE_STORE_LIMIT_EXCEEDED,
         }
     }
 

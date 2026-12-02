@@ -8,7 +8,7 @@ labels and its capabilities. The technology behind a store stays hidden.
 
 | Crate | Purpose |
 | ----- | ------- |
-| [`store-facade`](crates/store-facade/src/lib.rs) | Embedded runtime for describing and querying one configured logical store (not yet published) |
+| [`store-facade`](crates/store-facade/src/lib.rs) | Embedded runtime for describing and querying configured logical stores (not yet published) |
 | [`store-facade-model`](crates/store-facade-model) | Store identity, RDF store descriptions, the capability vocabulary, operator bindings and the streaming query contract |
 | [`store-facade-oxigraph`](crates/store-facade-oxigraph) | A binding over embedded Oxigraph, in memory or on disk (not yet published) |
 | [`store-facade-contract`](crates/store-facade-contract) | The capability contract suite every binding runs (development crate) |

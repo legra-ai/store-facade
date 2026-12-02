@@ -16,7 +16,7 @@ The `StoreFacade` Rust library runs in an application. A future HTTP service bin
 
 ## Implementation status
 
-The repository contains the shared Rust model, an embedded Oxigraph binding for in-memory and on-disk stores, and a capability contract suite. The embedded runtime opens one configured binding and provides description lookup and streaming queries by Store IRI. The model is published on [crates.io](https://crates.io/crates/store-facade-model). The remote client, HTTP API, catalog, and other extensions described here are design work.
+The repository contains the shared Rust model, an embedded Oxigraph binding for in-memory and on-disk stores, and a capability contract suite. The embedded runtime opens configured bindings for one backend implementation and provides description lookup and streaming queries by Store IRI. The model is published on [crates.io](https://crates.io/crates/store-facade-model). The remote client, HTTP API, catalog, and other extensions described here are design work.
 
 ## Background topics
 
