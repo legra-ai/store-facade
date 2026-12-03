@@ -15,6 +15,8 @@ Apply authorisation consistently to store selection, catalog queries, live execu
 
 One logical facade owns each authoritative store description, even when the facade runs multiple replicas. The owner uses authorised probes for its own bindings. Other facades can consume permitted reports from that owner. A connectivity failure or stale peer report leaves an observation incomplete and does not establish that the backend is down.
 
+The embedded Oxigraph facade can run an on-demand, read-only query readiness probe. It requires one successful boolean result, including a false answer for an empty graph, and validates the end of the result stream.
+
 The planned scanner uses bounded concurrency, timeouts, jitter, and backoff. Observations carry timestamps, expiry, and provenance. Query, update, and reasoning readiness can differ, and a successful probe must reach a validated terminal outcome.
 
 ## Controlled failover

@@ -15,6 +15,7 @@ use store_facade_model::{
     QueryLanguage,
     QueryRequest,
     QueryText,
+    QueryTimeout,
     StoreBinding,
     StoreIri,
     StoreLabel,
@@ -178,5 +179,36 @@ fn rejects_configuration_past_the_store_limit() {
     assert!(matches!(
         StoreFacade::bind(&OxigraphBinder, bindings),
         Err(FacadeError::StoreLimitExceeded { .. })
+    ));
+}
+
+#[tokio::test]
+async fn probes_an_empty_stores_query_path() {
+    let facade = open();
+    let store = StoreIri::try_new(SALES).unwrap();
+    let timeout = QueryTimeout::try_from_millis(2_000).unwrap();
+    facade
+        .probe_query(&store, timeout, CancellationToken::new())
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn rejects_unknown_and_cancelled_probes() {
+    let facade = open();
+    let timeout = QueryTimeout::try_from_millis(2_000).unwrap();
+    let unknown = StoreIri::try_new(ANALYTICS).unwrap();
+    assert!(matches!(
+        facade
+            .probe_query(&unknown, timeout, CancellationToken::new())
+            .await,
+        Err(FacadeError::UnknownStore { .. })
+    ));
+    let store = StoreIri::try_new(SALES).unwrap();
+    let cancellation = CancellationToken::new();
+    cancellation.cancel();
+    assert!(matches!(
+        facade.probe_query(&store, timeout, cancellation).await,
+        Err(FacadeError::Cancelled)
     ));
 }

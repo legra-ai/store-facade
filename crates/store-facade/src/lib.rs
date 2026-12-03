@@ -7,8 +7,10 @@ use store_facade_model::{
     Binder,
     CancellableStream,
     FacadeError,
+    QueryReadiness,
     QueryRequest,
     QueryStore,
+    QueryTimeout,
     StoreBinding,
     StoreDescription,
     StoreIri,
@@ -105,5 +107,22 @@ impl<S: QueryStore> StoreFacade<S> {
             .ok_or_else(|| FacadeError::UnknownStore {
                 store: Box::new(iri.clone()),
             })
+    }
+}
+
+impl<S: QueryReadiness> StoreFacade<S> {
+    /// Probes the configured store's read-only query path.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`FacadeError::UnknownStore`] if the IRI has no binding, or the
+    /// binding's probe error when readiness could not be established.
+    pub async fn probe_query(
+        &self,
+        store: &StoreIri,
+        timeout: QueryTimeout,
+        cancellation: CancellationToken,
+    ) -> Result<(), FacadeError> {
+        self.store(store)?.probe_query(timeout, cancellation).await
     }
 }

@@ -47,6 +47,7 @@ pub use identity::{
 pub use query::{
     CancellableStream,
     QueryLanguage,
+    QueryReadiness,
     QueryRequest,
     QueryStore,
     QueryText,
