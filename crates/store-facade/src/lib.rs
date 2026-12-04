@@ -14,6 +14,7 @@ use store_facade_model::{
     StoreBinding,
     StoreDescription,
     StoreIri,
+    StoreSlug,
 };
 use tokio_util::sync::CancellationToken;
 
@@ -24,6 +25,8 @@ use tokio_util::sync::CancellationToken;
 pub struct StoreFacade<S> {
     // bounded: at most MAX_STORES operator-configured bindings.
     stores: BTreeMap<StoreIri, S>,
+    // bounded: one slug per configured store, at most MAX_STORES.
+    slugs: BTreeMap<StoreSlug, StoreIri>,
 }
 
 impl<S: QueryStore> StoreFacade<S> {
@@ -34,8 +37,9 @@ impl<S: QueryStore> StoreFacade<S> {
     ///
     /// # Errors
     ///
-    /// Returns an error for duplicate Store IRIs, too many bindings, failures
-    /// opening a store, or a binder returning a store with an unexpected IRI.
+    /// Returns an error for duplicate Store IRIs or slugs, too many bindings,
+    /// failures opening a store, or a binder returning a store with an
+    /// unexpected IRI.
     pub fn bind<B>(
         binder: &B,
         bindings: impl IntoIterator<Item = StoreBinding<B::Config>>,
@@ -62,18 +66,40 @@ impl<S: QueryStore> StoreFacade<S> {
         }
 
         let mut stores = BTreeMap::new();
+        let mut slugs = BTreeMap::new();
         for (expected, binding) in configured {
             let store = binder.bind(binding)?;
-            let actual = store.description().iri();
+            let description = store.description();
+            let actual = description.iri();
             if actual != &expected {
                 return Err(FacadeError::StoreMismatch {
                     requested: Box::new(expected),
                     actual: Box::new(actual.clone()),
                 });
             }
+            let slug = description.slug();
+            match slugs.entry(slug.clone()) {
+                Entry::Vacant(entry) => entry.insert(expected.clone()),
+                Entry::Occupied(entry) => {
+                    return Err(FacadeError::DuplicateStoreSlug {
+                        slug: entry.key().clone(),
+                    });
+                }
+            };
             stores.insert(expected, store);
         }
-        Ok(Self { stores })
+        Ok(Self { stores, slugs })
+    }
+
+    /// Resolves a configured slug to its canonical Store IRI.
+    ///
+    /// # Errors
+    ///
+    /// [`FacadeError::UnknownStoreSlug`] if no binding exposes the slug.
+    pub fn resolve_slug(&self, slug: &StoreSlug) -> Result<&StoreIri, FacadeError> {
+        self.slugs
+            .get(slug)
+            .ok_or_else(|| FacadeError::UnknownStoreSlug { slug: slug.clone() })
     }
 
     /// Reads the public description for the specified Store IRI.

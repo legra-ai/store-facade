@@ -212,3 +212,37 @@ async fn rejects_unknown_and_cancelled_probes() {
         Err(FacadeError::Cancelled)
     ));
 }
+
+#[test]
+fn resolves_slugs_to_canonical_store_iris() {
+    let facade = StoreFacade::bind(
+        &OxigraphBinder,
+        [
+            binding(SALES, "sales", memory()),
+            binding(ANALYTICS, "analytics", memory()),
+        ],
+    )
+    .unwrap();
+    let analytics = StoreSlug::try_new("analytics").unwrap();
+    assert_eq!(facade.resolve_slug(&analytics).unwrap().as_str(), ANALYTICS);
+    let unknown = StoreSlug::try_new("unknown").unwrap();
+    assert_eq!(
+        facade.resolve_slug(&unknown),
+        Err(FacadeError::UnknownStoreSlug { slug: unknown })
+    );
+}
+
+#[test]
+fn rejects_ambiguous_slugs_at_startup() {
+    let result = StoreFacade::bind(
+        &OxigraphBinder,
+        [
+            binding(SALES, "sales", memory()),
+            binding(ANALYTICS, "sales", memory()),
+        ],
+    );
+    assert!(matches!(
+        result,
+        Err(FacadeError::DuplicateStoreSlug { .. })
+    ));
+}

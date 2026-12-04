@@ -7,6 +7,7 @@ use crate::{
     MissingCapabilities,
     SlugRejection,
     StoreIri,
+    StoreSlug,
 };
 
 /// Every failure the store-facade model reports.
@@ -149,6 +150,18 @@ pub enum FacadeError {
         /// Maximum number of stores.
         limit: usize,
     },
+    /// No configured store has the requested slug.
+    #[error("unknown store slug {slug}")]
+    UnknownStoreSlug {
+        /// The requested slug.
+        slug: StoreSlug,
+    },
+    /// More than one store exposes the same slug.
+    #[error("duplicate store slug {slug}")]
+    DuplicateStoreSlug {
+        /// The repeated slug.
+        slug: StoreSlug,
+    },
 }
 
 impl FacadeError {
@@ -203,8 +216,13 @@ impl FacadeError {
     /// Code of [`FacadeError::StoreLimitExceeded`].
     pub const CODE_STORE_LIMIT_EXCEEDED: ErrorCode = ErrorCode::new("store-limit-exceeded");
 
+    /// Code of [`FacadeError::UnknownStoreSlug`].
+    pub const CODE_UNKNOWN_STORE_SLUG: ErrorCode = ErrorCode::new("unknown-store-slug");
+    /// Code of [`FacadeError::DuplicateStoreSlug`].
+    pub const CODE_DUPLICATE_STORE_SLUG: ErrorCode = ErrorCode::new("duplicate-store-slug");
+
     /// The complete catalogue, in declaration order.
-    pub const CODES: [ErrorCode; 24] = [
+    pub const CODES: [ErrorCode; 26] = [
         Self::CODE_INVALID_STORE_IRI,
         Self::CODE_INVALID_STORE_SLUG,
         Self::CODE_INVALID_CAPABILITY,
@@ -229,6 +247,8 @@ impl FacadeError {
         Self::CODE_UNKNOWN_STORE,
         Self::CODE_DUPLICATE_STORE,
         Self::CODE_STORE_LIMIT_EXCEEDED,
+        Self::CODE_UNKNOWN_STORE_SLUG,
+        Self::CODE_DUPLICATE_STORE_SLUG,
     ];
 
     /// This error's stable code.
@@ -259,6 +279,8 @@ impl FacadeError {
             Self::UnknownStore { .. } => Self::CODE_UNKNOWN_STORE,
             Self::DuplicateStore { .. } => Self::CODE_DUPLICATE_STORE,
             Self::StoreLimitExceeded { .. } => Self::CODE_STORE_LIMIT_EXCEEDED,
+            Self::UnknownStoreSlug { .. } => Self::CODE_UNKNOWN_STORE_SLUG,
+            Self::DuplicateStoreSlug { .. } => Self::CODE_DUPLICATE_STORE_SLUG,
         }
     }
 
