@@ -1170,7 +1170,7 @@ dependencies = [
 
 [[package]]
 name = "store-facade"
-version = "0.2.7"
+version = "0.2.8"
 dependencies = [
  "futures-util",
  "rdf-structural-model",
@@ -1182,7 +1182,7 @@ dependencies = [
 
 [[package]]
 name = "store-facade-contract"
-version = "0.2.7"
+version = "0.2.8"
 dependencies = [
  "futures-util",
  "store-facade-model",
@@ -1192,7 +1192,7 @@ dependencies = [
 
 [[package]]
 name = "store-facade-model"
-version = "0.2.7"
+version = "0.2.8"
 dependencies = [
  "blake3",
  "futures-core",
@@ -1211,7 +1211,7 @@ dependencies = [
 
 [[package]]
 name = "store-facade-oxigraph"
-version = "0.2.7"
+version = "0.2.8"
 dependencies = [
  "futures-core",
  "futures-util",
