@@ -18,6 +18,15 @@ use store_facade_model::{
 };
 use tokio_util::sync::CancellationToken;
 
+/// A typed reference supplied by a caller to select a logical store.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StoreSelector<'a> {
+    /// The store's canonical IRI.
+    Iri(&'a StoreIri),
+    /// The store's configured slug.
+    Slug(&'a StoreSlug),
+}
+
 /// An embedded facade serving stores opened by one binder.
 ///
 /// Construct it at application startup, then use the Store IRI to read a
@@ -89,6 +98,32 @@ impl<S: QueryStore> StoreFacade<S> {
             stores.insert(expected, store);
         }
         Ok(Self { stores, slugs })
+    }
+
+    /// Resolves all supplied selectors to one configured Store IRI.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if no selector was supplied, a selector names an
+    /// unknown store, or two selectors resolve to different stores.
+    pub fn resolve_store(&self, selectors: &[StoreSelector<'_>]) -> Result<&StoreIri, FacadeError> {
+        let (first, rest) = selectors
+            .split_first()
+            .ok_or(FacadeError::MissingStoreSelector)?;
+        let selected = self.resolve_selector(*first)?;
+        for selector in rest {
+            if self.resolve_selector(*selector)? != selected {
+                return Err(FacadeError::ConflictingStoreSelectors);
+            }
+        }
+        Ok(selected)
+    }
+
+    fn resolve_selector(&self, selector: StoreSelector<'_>) -> Result<&StoreIri, FacadeError> {
+        match selector {
+            StoreSelector::Iri(iri) => Ok(self.description(iri)?.iri()),
+            StoreSelector::Slug(slug) => self.resolve_slug(slug),
+        }
     }
 
     /// Resolves a configured slug to its canonical Store IRI.
