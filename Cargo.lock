@@ -1353,7 +1353,7 @@ dependencies = [
 
 [[package]]
 name = "store-facade"
-version = "0.2.10"
+version = "0.2.11"
 dependencies = [
  "axum",
  "futures-util",
@@ -1369,7 +1369,7 @@ dependencies = [
 
 [[package]]
 name = "store-facade-contract"
-version = "0.2.10"
+version = "0.2.11"
 dependencies = [
  "futures-util",
  "store-facade-model",
@@ -1379,7 +1379,7 @@ dependencies = [
 
 [[package]]
 name = "store-facade-model"
-version = "0.2.10"
+version = "0.2.11"
 dependencies = [
  "blake3",
  "futures-core",
@@ -1398,7 +1398,7 @@ dependencies = [
 
 [[package]]
 name = "store-facade-oxigraph"
-version = "0.2.10"
+version = "0.2.11"
 dependencies = [
  "futures-core",
  "futures-util",
