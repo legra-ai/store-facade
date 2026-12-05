@@ -18,6 +18,8 @@ use store_facade_model::{
 };
 use tokio_util::sync::CancellationToken;
 
+pub mod http;
+
 /// A typed reference supplied by a caller to select a logical store.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StoreSelector<'a> {
