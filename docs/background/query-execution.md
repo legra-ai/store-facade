@@ -22,6 +22,33 @@ An application can mount `store_facade::http::description_router` to expose the 
 
 Unknown stores return 404. Missing, malformed, repeated or conflicting selectors return 400. The response carries a problem document with a machine-readable code in either case. The current routes serve Turtle. JSON-LD negotiation and the SPARQL query and update endpoints are planned separately.
 
+### Run the local service
+
+Save this configuration as `stores.toml`:
+
+```toml
+listen = "127.0.0.1:8080"
+
+[[stores]]
+store = "https://example.org/stores/sales"
+slug = "sales"
+implementation = "oxigraph"
+labels = [{ language = "en", text = "Sales" }]
+config.storage = { kind = "in-memory" }
+```
+
+Start the binary from the repository and request the description:
+
+```sh
+cargo run --locked -p store-facade -- stores.toml
+```
+
+```sh
+curl --fail http://127.0.0.1:8080/store/sales/description
+```
+
+The binary serves description routes on a loopback address. It validates the TOML configuration and opens the configured stores before accepting requests. An embedding application can mount the same routes behind its own access policy.
+
 ## Structured preparation
 
 The runtime parses the source statement into a structured representation and retains its source spans. It resolves authorised logical `SERVICE` targets, checks capabilities, and lowers supported constructs for the selected binding. The return path preserves the requested projection and RDF term semantics. Source maps let public diagnostics refer to the original statement and logical store.
