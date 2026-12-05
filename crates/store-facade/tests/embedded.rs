@@ -2,7 +2,10 @@
 
 use futures_util::StreamExt;
 use rdf_structural_model::LanguageTag;
-use store_facade::StoreFacade;
+use store_facade::{
+    StoreFacade,
+    StoreSelector,
+};
 use store_facade_model::vocabulary::{
     EXACT_LITERAL_PRESERVATION,
     SPARQL11_QUERY,
@@ -245,4 +248,44 @@ fn rejects_ambiguous_slugs_at_startup() {
         result,
         Err(FacadeError::DuplicateStoreSlug { .. })
     ));
+}
+
+#[test]
+fn multiple_selectors_must_resolve_to_the_same_store() {
+    let facade = StoreFacade::bind(
+        &OxigraphBinder,
+        [
+            binding(SALES, "sales", memory()),
+            binding(ANALYTICS, "analytics", memory()),
+        ],
+    )
+    .unwrap();
+    let sales = StoreIri::try_new(SALES).unwrap();
+    let sales_slug = StoreSlug::try_new("sales").unwrap();
+    let analytics_slug = StoreSlug::try_new("analytics").unwrap();
+    let unknown = StoreSlug::try_new("unknown").unwrap();
+    let selector = StoreSelector::Iri(&sales);
+    assert_eq!(
+        facade.resolve_store(&[selector, StoreSelector::Slug(&sales_slug)]),
+        Ok(&sales)
+    );
+    assert_eq!(
+        facade.resolve_store(&[StoreSelector::Slug(&analytics_slug), selector]),
+        Err(FacadeError::ConflictingStoreSelectors)
+    );
+    assert_eq!(
+        facade.resolve_store(&[selector, StoreSelector::Slug(&unknown)]),
+        Err(FacadeError::UnknownStoreSlug { slug: unknown })
+    );
+    assert_eq!(
+        facade.resolve_store(&[]),
+        Err(FacadeError::MissingStoreSelector)
+    );
+    let unknown_iri = StoreIri::try_new("https://example.org/stores/unknown").unwrap();
+    assert_eq!(
+        facade.resolve_store(&[StoreSelector::Iri(&unknown_iri)]),
+        Err(FacadeError::UnknownStore {
+            store: Box::new(unknown_iri)
+        })
+    );
 }

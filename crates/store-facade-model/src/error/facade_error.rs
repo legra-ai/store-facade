@@ -162,6 +162,12 @@ pub enum FacadeError {
         /// The repeated slug.
         slug: StoreSlug,
     },
+    /// The caller did not select a logical store.
+    #[error("a store selector is required")]
+    MissingStoreSelector,
+    /// The supplied selectors resolve to different logical stores.
+    #[error("store selectors resolve to different stores")]
+    ConflictingStoreSelectors,
 }
 
 impl FacadeError {
@@ -221,8 +227,14 @@ impl FacadeError {
     /// Code of [`FacadeError::DuplicateStoreSlug`].
     pub const CODE_DUPLICATE_STORE_SLUG: ErrorCode = ErrorCode::new("duplicate-store-slug");
 
+    /// Code of [`FacadeError::MissingStoreSelector`].
+    pub const CODE_MISSING_STORE_SELECTOR: ErrorCode = ErrorCode::new("missing-store-selector");
+    /// Code of [`FacadeError::ConflictingStoreSelectors`].
+    pub const CODE_CONFLICTING_STORE_SELECTORS: ErrorCode =
+        ErrorCode::new("conflicting-store-selectors");
+
     /// The complete catalogue, in declaration order.
-    pub const CODES: [ErrorCode; 26] = [
+    pub const CODES: [ErrorCode; 28] = [
         Self::CODE_INVALID_STORE_IRI,
         Self::CODE_INVALID_STORE_SLUG,
         Self::CODE_INVALID_CAPABILITY,
@@ -249,6 +261,8 @@ impl FacadeError {
         Self::CODE_STORE_LIMIT_EXCEEDED,
         Self::CODE_UNKNOWN_STORE_SLUG,
         Self::CODE_DUPLICATE_STORE_SLUG,
+        Self::CODE_MISSING_STORE_SELECTOR,
+        Self::CODE_CONFLICTING_STORE_SELECTORS,
     ];
 
     /// This error's stable code.
@@ -281,6 +295,8 @@ impl FacadeError {
             Self::StoreLimitExceeded { .. } => Self::CODE_STORE_LIMIT_EXCEEDED,
             Self::UnknownStoreSlug { .. } => Self::CODE_UNKNOWN_STORE_SLUG,
             Self::DuplicateStoreSlug { .. } => Self::CODE_DUPLICATE_STORE_SLUG,
+            Self::MissingStoreSelector => Self::CODE_MISSING_STORE_SELECTOR,
+            Self::ConflictingStoreSelectors => Self::CODE_CONFLICTING_STORE_SELECTORS,
         }
     }
 

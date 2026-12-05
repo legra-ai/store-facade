@@ -9,7 +9,7 @@ permalink: /background/query-execution/
 
 The proposed HTTP facade starts with query and update endpoints that follow the [SPARQL Protocol](https://www.w3.org/TR/sparql11-protocol/). A caller can supply a store-specific URL or a store selector on a shared endpoint. Every selector resolves to a canonical Store IRI before authorisation and dispatch. Graph Store Protocol support and deployment remain open. Cypher and GraphQL are planned after SPARQL.
 
-The embedded runtime already resolves configured slugs to canonical Store IRIs. Slugs must be unique within a facade.
+The embedded runtime already resolves configured slugs to canonical Store IRIs. Slugs must be unique within a facade. When callers supply more than one selector, all must resolve to the same configured store.
 
 ## Structured preparation
 
