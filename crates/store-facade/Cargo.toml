@@ -10,12 +10,16 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
+oxrdf = "0.3.5"
+rdf-structural-model.workspace = true
+serde.workspace = true
 store-facade-model.workspace = true
 tokio-util.workspace = true
 
 [dev-dependencies]
 futures-util.workspace = true
-rdf-structural-model.workspace = true
+tower = { version = "0.5", features = ["util"] }
 store-facade-oxigraph = { path = "../store-facade-oxigraph" }
 tokio.workspace = true
 

@@ -1,5 +1,14 @@
 //! Execute through the embedded API with a real backend.
 
+use axum::body::{
+    Body,
+    to_bytes,
+};
+use axum::http::{
+    Request,
+    StatusCode,
+    header,
+};
 use futures_util::StreamExt;
 use rdf_structural_model::LanguageTag;
 use store_facade::{
@@ -33,6 +42,7 @@ use store_facade_oxigraph::{
     ResultItem,
 };
 use tokio_util::sync::CancellationToken;
+use tower::ServiceExt;
 
 const SALES: &str = "https://example.org/stores/sales";
 const ANALYTICS: &str = "https://example.org/stores/analytics";
@@ -287,5 +297,101 @@ fn multiple_selectors_must_resolve_to_the_same_store() {
         Err(FacadeError::UnknownStore {
             store: Box::new(unknown_iri)
         })
+    );
+}
+
+#[tokio::test]
+async fn http_descriptions_resolve_path_and_header_selectors() {
+    let app = store_facade::http::description_router(open());
+    let path = Request::get("/store/sales/description")
+        .header("Store-Iri", SALES)
+        .body(Body::empty())
+        .unwrap();
+    let shared = Request::get("/description")
+        .header("Store-Ref", "sales")
+        .body(Body::empty())
+        .unwrap();
+    // bounded: exactly two requests, each with a capped response.
+    let mut descriptions = Vec::new();
+    for request in [path, shared] {
+        let response = app.clone().oneshot(request).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response.headers()[header::CONTENT_TYPE],
+            "text/turtle; charset=utf-8"
+        );
+        let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
+        let rdf = std::str::from_utf8(&body).unwrap();
+        assert!(rdf.contains(SALES));
+        assert!(rdf.contains("\"Sales\"@en"));
+        assert!(!rdf.to_ascii_lowercase().contains("oxigraph"));
+        descriptions.push(body);
+    }
+    assert_eq!(descriptions[0], descriptions[1]);
+}
+
+#[tokio::test]
+async fn http_description_errors_use_the_shared_store_selection() {
+    let app = store_facade::http::description_router(
+        StoreFacade::bind(
+            &OxigraphBinder,
+            [
+                binding(SALES, "sales", memory()),
+                binding(ANALYTICS, "analytics", memory()),
+            ],
+        )
+        .unwrap(),
+    );
+    for (uri, store_ref, status, code) in [
+        (
+            "/description",
+            None,
+            StatusCode::BAD_REQUEST,
+            "missing-store-selector",
+        ),
+        (
+            "/store/sales/description",
+            Some("analytics"),
+            StatusCode::BAD_REQUEST,
+            "conflicting-store-selectors",
+        ),
+        (
+            "/description",
+            Some("unknown"),
+            StatusCode::NOT_FOUND,
+            "unknown-store-slug",
+        ),
+        (
+            "/store/Invalid/description",
+            None,
+            StatusCode::BAD_REQUEST,
+            "invalid-store-slug",
+        ),
+    ] {
+        let mut request = Request::get(uri);
+        if let Some(store_ref) = store_ref {
+            request = request.header("Store-Ref", store_ref);
+        }
+        let response = app
+            .clone()
+            .oneshot(request.body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(response.status(), status);
+        assert_eq!(
+            response.headers()[header::CONTENT_TYPE],
+            "application/problem+json"
+        );
+        let body = to_bytes(response.into_body(), 4096).await.unwrap();
+        assert!(std::str::from_utf8(&body).unwrap().contains(code));
+    }
+    let repeated = Request::get("/description")
+        .header("Store-Ref", "sales")
+        .header("Store-Ref", "analytics")
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(
+        app.oneshot(repeated).await.unwrap().status(),
+        StatusCode::BAD_REQUEST
     );
 }

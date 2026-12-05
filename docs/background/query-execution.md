@@ -11,6 +11,17 @@ The proposed HTTP facade starts with query and update endpoints that follow the 
 
 The embedded runtime already resolves configured slugs to canonical Store IRIs. Slugs must be unique within a facade. When callers supply more than one selector, all must resolve to the same configured store.
 
+## HTTP store descriptions
+
+An application can mount `store_facade::http::description_router` to expose the configured store descriptions as Turtle. It supplies an access policy for the routes it mounts.
+
+| Route | Store selector |
+| --- | --- |
+| `GET /store/{slug}/description` | The path slug. Optional `Store-Ref` and `Store-Iri` headers must agree with it. |
+| `GET /description` | `Store-Ref` for a slug or `Store-Iri` for the canonical IRI. Both may be supplied if they agree. |
+
+Unknown stores return 404. Missing, malformed, repeated or conflicting selectors return 400. The response carries a problem document with a machine-readable code in either case. The current routes serve Turtle. JSON-LD negotiation and the SPARQL query and update endpoints are planned separately.
+
 ## Structured preparation
 
 The runtime parses the source statement into a structured representation and retains its source spans. It resolves authorised logical `SERVICE` targets, checks capabilities, and lowers supported constructs for the selected binding. The return path preserves the requested projection and RDF term semantics. Source maps let public diagnostics refer to the original statement and logical store.
