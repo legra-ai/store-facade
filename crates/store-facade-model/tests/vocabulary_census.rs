@@ -123,10 +123,10 @@ fn every_store_facade_term_is_a_constant() {
 #[test]
 fn description_terms_are_defined() {
     let definitions = definitions();
-    let rdfs_class = "http://www.w3.org/2000/01/rdf-schema#Class";
-    let rdf_property = "http://www.w3.org/1999/02/22-rdf-syntax-ns#Property";
-    assert!(definitions.contains(&(SF_STORE.to_owned(), rdfs_class.to_owned())));
-    assert!(definitions.contains(&(SF_SLUG.to_owned(), rdf_property.to_owned())));
+    let owl_class = "http://www.w3.org/2002/07/owl#Class";
+    let datatype_property = "http://www.w3.org/2002/07/owl#DatatypeProperty";
+    assert!(definitions.contains(&(SF_STORE.to_owned(), owl_class.to_owned())));
+    assert!(definitions.contains(&(SF_SLUG.to_owned(), datatype_property.to_owned())));
 }
 
 #[test]

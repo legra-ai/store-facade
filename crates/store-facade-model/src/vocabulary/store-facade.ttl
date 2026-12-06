@@ -22,47 +22,67 @@
 
 # Description terms
 
-sf:Store a rdfs:Class ;
+sf:Store a owl:Class ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:label "Store"@en ;
     rdfs:comment "A logical query store, addressed only by its IRI."@en .
 
-sf:slug a rdf:Property ;
+sf:slug a owl:DatatypeProperty ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:label "slug"@en ;
     rdfs:subPropertyOf dcterms:identifier ;
     rdfs:domain sf:Store ;
     rdfs:range xsd:string ;
     rdfs:comment "A short handle: 1 to 63 bytes of a-z, 0-9 and '-', starting with a letter, without a trailing or doubled '-'."@en .
 
-sf:CapabilityAssertion a rdfs:Class ;
+sf:CapabilityAssertion a owl:Class ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:label "Capability assertion"@en .
 
-sf:CapabilityState a rdfs:Class ;
+sf:CapabilityState a owl:Class ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:label "Capability state"@en .
 
 sf:Enabled a sf:CapabilityState ;
+    rdf:type owl:NamedIndividual ;
+    rdfs:label "enabled"@en ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:comment "The configured store provides the capability."@en .
 
 sf:Disabled a sf:CapabilityState ;
+    rdf:type owl:NamedIndividual ;
+    rdfs:label "disabled"@en ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:comment "The capability is available but disabled in this configuration."@en .
 
 sf:Unsupported a sf:CapabilityState ;
+    rdf:type owl:NamedIndividual ;
+    rdfs:label "unsupported"@en ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:comment "The configured binding cannot supply the capability."@en .
 
 sf:Unknown a sf:CapabilityState ;
+    rdf:type owl:NamedIndividual ;
+    rdfs:label "unknown"@en ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:comment "The capability has not been established."@en .
 
-sf:capabilityAssertion a rdf:Property ;
+sf:capabilityAssertion a owl:ObjectProperty ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:domain sf:Store ;
     rdfs:range sf:CapabilityAssertion .
 
-sf:capability a rdf:Property ;
+sf:capability a owl:ObjectProperty ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:domain sf:CapabilityAssertion .
 
-sf:role a rdf:Property ;
+sf:role a owl:ObjectProperty ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:domain sf:CapabilityAssertion ;
     rdfs:range rdf:Property .
 
-sf:state a rdf:Property ;
+sf:state a owl:ObjectProperty ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:domain sf:CapabilityAssertion ;
     rdfs:range sf:CapabilityState .
 
@@ -75,42 +95,62 @@ sd:SPARQL11Update a sd:Language ;
     rdfs:label "SPARQL 1.1 Update"@en .
 
 sf:SPARQL12Query a sd:Language ;
+    rdf:type owl:NamedIndividual ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:label "SPARQL 1.2 Query"@en .
 
 sf:SPARQL12Update a sd:Language ;
+    rdf:type owl:NamedIndividual ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:label "SPARQL 1.2 Update"@en .
 
 # Feature capabilities (sd:feature)
 
 sf:GraphStoreProtocol a sd:Feature ;
+    rdf:type owl:NamedIndividual ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:label "Graph Store Protocol"@en ;
     rdfs:comment "The SPARQL 1.1 Graph Store HTTP Protocol."@en .
 
 sf:RDF12Terms a sd:Feature ;
+    rdf:type owl:NamedIndividual ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:label "RDF 1.2 terms"@en ;
     rdfs:comment "Triple terms and directional language-tagged literals."@en .
 
 sf:ExactLiteralPreservation a sd:Feature ;
+    rdf:type owl:NamedIndividual ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:label "exact literal preservation"@en ;
     rdfs:comment "Literals return with their exact lexical form, never a canonical one."@en .
 
 sf:Transactions a sd:Feature ;
+    rdf:type owl:NamedIndividual ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:label "transactions"@en ;
     rdfs:comment "Atomic multi-operation transactions."@en .
 
 sf:NamedGraphs a sd:Feature ;
+    rdf:type owl:NamedIndividual ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:label "named graphs"@en .
 
 sd:UnionDefaultGraph a sd:Feature ;
     rdfs:label "union default graph"@en .
 
 sf:FullTextSearch a sd:Feature ;
+    rdf:type owl:NamedIndividual ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:label "full-text search"@en .
 
 sf:GeoSPARQL a sd:Feature ;
+    rdf:type owl:NamedIndividual ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:label "GeoSPARQL"@en .
 
 sf:PerQueryTimeout a sd:Feature ;
+    rdf:type owl:NamedIndividual ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:label "per-query timeout"@en ;
     rdfs:comment "A caller may bound the duration of each query."@en .
 
