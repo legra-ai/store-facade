@@ -1,4 +1,4 @@
-# The store-facade vocabulary.
+# The Logical Store Ontology.
 #
 # A store description says of one Store IRI its slug, its language-tagged
 # labels and its capabilities. It never names the product, cluster, topology,
@@ -8,11 +8,17 @@
 
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix ent:     <http://www.w3.org/ns/entailment/> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
 @prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix sd:      <http://www.w3.org/ns/sparql-service-description#> .
 @prefix sf:      <https://ns.legra.ai/store-facade#> .
 @prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+
+<https://ns.legra.ai/store-facade> a owl:Ontology ;
+    rdfs:label "Logical Store Ontology"@en ;
+    rdfs:comment "The public identity and capabilities of logical query stores."@en ;
+    owl:versionInfo "1" .
 
 # Description terms
 

@@ -216,7 +216,7 @@ def service_address(process, log):
 
 def test_facade(executable, endpoint):
     with run_facade(executable, endpoint) as origin:
-        expect(
+        description = expect(
             request(origin + "/store/test/description", accept="text/turtle"),
             HTTPStatus.OK, "text/turtle",
         )
@@ -243,6 +243,7 @@ def test_facade(executable, endpoint):
         problem = json.loads(expect(failure, HTTPStatus.BAD_REQUEST, "application/problem+json"))
         if problem.get("code") != "invalid-query":
             raise RuntimeError(f"invalid SPARQL response did not carry invalid-query: {problem!r}")
+        return description
 
 
 def main():
@@ -251,7 +252,13 @@ def main():
     mode.add_argument("--facade", type=Path, help="Path to the default store-facade executable")
     mode.add_argument("--backends-only", action="store_true", help="Check fixture servers without a facade")
     parser.add_argument("--backend", choices=BACKENDS, action="append", help="Select an engine (default: Oxigraph, Fuseki, RDF4J and RDFLib)")
+    parser.add_argument(
+        "--description-output", type=Path,
+        help="Write the facade's Turtle descriptions to an existing directory",
+    )
     args = parser.parse_args()
+    if args.description_output is not None and args.facade is None:
+        parser.error("--description-output requires --facade")
     executable = args.facade.resolve(strict=True) if args.facade is not None else None
     selected = (
         list(dict.fromkeys(args.backend))
@@ -275,7 +282,9 @@ def main():
             assert_results(lambda statement, accept: post_query(endpoint, statement, accept=accept))
             print(f"{name}: direct SPARQL contract passed", flush=True)
             if executable is not None:
-                test_facade(executable, endpoint)
+                description = test_facade(executable, endpoint)
+                if args.description_output is not None:
+                    (args.description_output / f"{name}.ttl").write_bytes(description)
                 print(f"{name}: Store Facade SPARQL contract passed", flush=True)
     except Exception:
         subprocess.run([*compose, "logs", "--tail", "60", *selected], check=False, timeout=30)

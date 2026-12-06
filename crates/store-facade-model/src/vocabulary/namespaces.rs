@@ -11,5 +11,11 @@ pub const RDFS: &str = "http://www.w3.org/2000/01/rdf-schema#";
 /// XML Schema datatypes.
 pub const XSD: &str = "http://www.w3.org/2001/XMLSchema#";
 
-/// The vendored Turtle definition of the store-facade vocabulary.
+/// The vendored Logical Store Ontology in Turtle.
 pub const TURTLE: &str = include_str!("store-facade.ttl");
+
+/// The identifier of the Logical Store Ontology.
+pub const ONTOLOGY_IRI: &str = "https://ns.legra.ai/store-facade";
+
+/// SHACL Core shapes for the public store description.
+pub const DESCRIPTION_SHAPES_TURTLE: &str = include_str!("store-description-shapes.ttl");
