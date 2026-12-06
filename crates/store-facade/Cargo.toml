@@ -15,13 +15,16 @@ oxrdf = "0.3.5"
 rdf-structural-model.workspace = true
 serde.workspace = true
 store-facade-model.workspace = true
+store-facade-oxigraph = { path = "../store-facade-oxigraph" }
+tokio = { workspace = true, features = ["fs", "io-util", "net"] }
+toml = { version = "1.2", default-features = false, features = ["parse", "serde"] }
 tokio-util.workspace = true
 
 [dev-dependencies]
 futures-util.workspace = true
 tower = { version = "0.5", features = ["util"] }
-store-facade-oxigraph = { path = "../store-facade-oxigraph" }
-tokio.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["process"] }
 
 [lints]
 workspace = true
