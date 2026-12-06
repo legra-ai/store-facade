@@ -8,13 +8,14 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish = false
+autobins = false
 
 [features]
 default = []
 embedded-oxigraph = ["dep:store-facade-oxigraph", "dep:tokio", "dep:toml"]
 
 [[bin]]
-name = "store-facade"
+name = "store-facade-with-oxigraph"
 path = "src/main.rs"
 required-features = ["embedded-oxigraph"]
 

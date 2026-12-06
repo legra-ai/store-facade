@@ -12,7 +12,7 @@ A technical catalog helps callers choose a store by characteristics such as avai
 
 ## Deployment modes
 
-The `StoreFacade` Rust library runs in an application. The default library build omits the database engine. The optional `embedded-oxigraph` feature enables the local HTTP service binary and its in-process Oxigraph binding. A remote SPARQL binding is planned for deployments that provision database CPU and memory separately from the facade. The proposed `StoreFacadeClient` connects to a hosted facade. Standard SPARQL clients can use the store-specific HTTP endpoints directly. Python packages are planned for the model, runtime and service, and remote client.
+The `StoreFacade` Rust library runs in an application. The default library build omits the database engine. The optional `embedded-oxigraph` feature enables the `store-facade-with-oxigraph` binary for local testing. The planned `store-facade` binary will use external SPARQL services. A remote SPARQL binding is planned for deployments that provision database CPU and memory separately from the facade. The proposed `StoreFacadeClient` connects to a hosted facade. Standard SPARQL clients can use the store-specific HTTP endpoints directly. Python packages are planned for the model, runtime and service, and remote client.
 
 ## Implementation status
 

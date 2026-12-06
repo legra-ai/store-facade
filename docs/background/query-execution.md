@@ -40,7 +40,7 @@ config.storage = { kind = "in-memory" }
 Start the binary from the repository and request the description:
 
 ```sh
-cargo run --locked -p store-facade --features embedded-oxigraph -- stores.toml
+cargo run --locked -p store-facade --features embedded-oxigraph --bin store-facade-with-oxigraph -- stores.toml
 ```
 
 ```sh

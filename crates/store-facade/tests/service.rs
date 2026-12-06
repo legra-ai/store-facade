@@ -30,7 +30,7 @@ async fn starts_and_serves_descriptions_over_tcp() {
         let directory = tempfile::tempdir().unwrap();
         let config = directory.path().join("stores.toml");
         tokio::fs::write(&config, CONFIG).await.unwrap();
-        let mut child = Command::new(env!("CARGO_BIN_EXE_store-facade"))
+        let mut child = Command::new(env!("CARGO_BIN_EXE_store-facade-with-oxigraph"))
             .arg(config)
             .stdout(Stdio::piped())
             .kill_on_drop(true)
@@ -67,7 +67,7 @@ async fn rejects_non_loopback_and_unknown_config_fields() {
         tokio::fs::write(&config, contents).await.unwrap();
         let result = timeout(
             Duration::from_secs(10),
-            Command::new(env!("CARGO_BIN_EXE_store-facade"))
+            Command::new(env!("CARGO_BIN_EXE_store-facade-with-oxigraph"))
                 .arg(&config)
                 .kill_on_drop(true)
                 .output(),

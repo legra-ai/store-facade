@@ -71,7 +71,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
         _ => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "usage: store-facade <config.toml>",
+                "usage: store-facade-with-oxigraph <config.toml>",
             )
             .into());
         }

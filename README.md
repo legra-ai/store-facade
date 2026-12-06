@@ -18,8 +18,9 @@ publishes one crate per repository, so the runtime and Oxigraph binding stay
 `publish = false` until it publishes several crates in dependency order.
 
 The default `store-facade` library omits the embedded database engine. Enable
-`embedded-oxigraph` to build the local description-service binary with an
-in-process Oxigraph store.
+`embedded-oxigraph` to build `store-facade-with-oxigraph`, the local
+description service with an in-process Oxigraph store. The `store-facade`
+executable is planned for deployments backed by remote SPARQL endpoints.
 
 Start with the [Store Facade background](docs/background/overview.md) for the
 architecture and planned service capabilities.
