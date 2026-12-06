@@ -5,7 +5,8 @@
 //! (`sd:supportedLanguage`, `sd:feature`, `sd:entailmentRegime`) and W3C
 //! entailment-regime IRIs wherever they exist. Terms without a W3C
 //! equivalent live in the store-facade namespace [`SF`]. [`TURTLE`] is the
-//! vendored vocabulary that defines them.
+//! vendored ontology that defines them. [`DESCRIPTION_SHAPES_TURTLE`] validates
+//! the public store description profile.
 
 mod capabilities;
 mod capability_term;
@@ -32,7 +33,9 @@ pub use capabilities::{
 };
 pub use capability_term::CapabilityTerm;
 pub use namespaces::{
+    DESCRIPTION_SHAPES_TURTLE,
     ENT,
+    ONTOLOGY_IRI,
     RDF,
     RDFS,
     SD,

@@ -130,7 +130,12 @@ jobs:
       - name: Test the default binary against external SPARQL servers
         run: |
           cargo build --locked -p store-facade --no-default-features --bin store-facade || exit 1
-          python3 scripts/test-remote-backends.py --facade target/debug/store-facade
+          descriptions=$(mktemp -d) || exit 1
+          python3 scripts/test-remote-backends.py --facade target/debug/store-facade --description-output "$descriptions" || exit 1
+          python3 -m venv "$RUNNER_TEMP/store-facade-shacl" || exit 1
+          validator="$RUNNER_TEMP/store-facade-shacl/bin/python"
+          "$validator" -m pip install pyshacl==0.31.0 rdflib==7.5.0 || exit 1
+          "$validator" scripts/test-store-description-shapes.py "$descriptions"/*.ttl
       - run: python3 scripts/test-package.py
       - run: python3 scripts/test-commit-policy.py
       - run: python3 scripts/test_dependabot_policy.py

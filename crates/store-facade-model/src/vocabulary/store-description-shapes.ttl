@@ -1,0 +1,42 @@
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sd:   <http://www.w3.org/ns/sparql-service-description#> .
+@prefix sf:   <https://ns.legra.ai/store-facade#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+sf:StoreDescriptionShape
+    a sh:NodeShape ;
+    sh:targetClass sf:Store ;
+    sh:targetSubjectsOf sf:slug ;
+    sh:nodeKind sh:IRI ;
+    sh:closed true ;
+    sh:property [
+        sh:path rdf:type ;
+        sh:hasValue sf:Store ;
+        sh:maxCount 1
+    ], [
+        sh:path sf:slug ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:maxLength 63 ;
+        sh:pattern "^[a-z]" ;
+        sh:not [ sh:pattern "[^a-z0-9-]|--|-$" ]
+    ], [
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+        sh:maxCount 64 ;
+        sh:datatype rdf:langString ;
+        sh:uniqueLang true ;
+        sh:pattern "\\S"
+    ], [
+        sh:path sd:supportedLanguage ;
+        sh:nodeKind sh:IRI
+    ], [
+        sh:path sd:feature ;
+        sh:nodeKind sh:IRI
+    ], [
+        sh:path sd:entailmentRegime ;
+        sh:nodeKind sh:IRI
+    ] .

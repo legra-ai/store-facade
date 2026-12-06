@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 use store_facade_model::CapabilityRole;
 use store_facade_model::vocabulary::{
     ALL_CAPABILITIES,
+    ONTOLOGY_IRI,
     SF,
     SF_SLUG,
     SF_STORE,
@@ -27,6 +28,12 @@ fn prefixes() -> Vec<(String, String)> {
 }
 
 fn expand(name: &str, prefixes: &[(String, String)]) -> String {
+    if let Some(iri) = name
+        .strip_prefix('<')
+        .and_then(|name| name.strip_suffix('>'))
+    {
+        return iri.to_owned();
+    }
     let (prefix, local) = name.split_once(':').expect("prefixed name");
     let namespace = prefixes
         .iter()
@@ -97,4 +104,12 @@ fn description_terms_are_defined() {
     let rdf_property = "http://www.w3.org/1999/02/22-rdf-syntax-ns#Property";
     assert!(definitions.contains(&(SF_STORE.to_owned(), rdfs_class.to_owned())));
     assert!(definitions.contains(&(SF_SLUG.to_owned(), rdf_property.to_owned())));
+}
+
+#[test]
+fn ontology_is_declared_at_its_public_iri() {
+    assert!(definitions().contains(&(
+        ONTOLOGY_IRI.to_owned(),
+        "http://www.w3.org/2002/07/owl#Ontology".to_owned(),
+    )));
 }
