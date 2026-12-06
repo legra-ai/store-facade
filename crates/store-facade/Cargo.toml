@@ -9,15 +9,32 @@ license.workspace = true
 repository.workspace = true
 publish = false
 
+[features]
+default = []
+embedded-oxigraph = ["dep:store-facade-oxigraph", "dep:tokio", "dep:toml"]
+
+[[bin]]
+name = "store-facade"
+path = "src/main.rs"
+required-features = ["embedded-oxigraph"]
+
+[[test]]
+name = "embedded"
+required-features = ["embedded-oxigraph"]
+
+[[test]]
+name = "service"
+required-features = ["embedded-oxigraph"]
+
 [dependencies]
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
 oxrdf = "0.3.5"
 rdf-structural-model.workspace = true
 serde.workspace = true
 store-facade-model.workspace = true
-store-facade-oxigraph = { path = "../store-facade-oxigraph" }
-tokio = { workspace = true, features = ["fs", "io-util", "net"] }
-toml = { version = "1.2", default-features = false, features = ["parse", "serde"] }
+store-facade-oxigraph = { path = "../store-facade-oxigraph", optional = true }
+tokio = { workspace = true, features = ["fs", "io-util", "net"], optional = true }
+toml = { version = "1.2", default-features = false, features = ["parse", "serde"], optional = true }
 tokio-util.workspace = true
 
 [dev-dependencies]

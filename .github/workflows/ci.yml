@@ -124,7 +124,8 @@ jobs:
           toolchain: nightly-2026-10-16
           components: rustfmt
       - run: ./scripts/fmt.sh --check
-      - run: cargo test --locked --all-targets
+      - run: python3 scripts/test-default-features.py
+      - run: cargo test --locked --all-targets --features store-facade/embedded-oxigraph
       - run: cargo test --locked --doc
       - run: python3 scripts/test-package.py
       - run: python3 scripts/test-commit-policy.py

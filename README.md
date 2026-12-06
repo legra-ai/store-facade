@@ -17,6 +17,10 @@ Only `store-facade-model` is published for now: the shared release pipeline
 publishes one crate per repository, so the runtime and Oxigraph binding stay
 `publish = false` until it publishes several crates in dependency order.
 
+The default `store-facade` library omits the embedded database engine. Enable
+`embedded-oxigraph` to build the local description-service binary with an
+in-process Oxigraph store.
+
 Start with the [Store Facade background](docs/background/overview.md) for the
 architecture and planned service capabilities.
 

@@ -22,7 +22,7 @@ An application can mount `store_facade::http::description_router` to expose the 
 
 Unknown stores return 404. Missing, malformed, repeated or conflicting selectors return 400. The response carries a problem document with a machine-readable code in either case. The current routes serve Turtle. JSON-LD negotiation and the SPARQL query and update endpoints are planned separately.
 
-### Run the local service
+### Run the local service with embedded Oxigraph
 
 Save this configuration as `stores.toml`:
 
@@ -40,7 +40,7 @@ config.storage = { kind = "in-memory" }
 Start the binary from the repository and request the description:
 
 ```sh
-cargo run --locked -p store-facade -- stores.toml
+cargo run --locked -p store-facade --features embedded-oxigraph -- stores.toml
 ```
 
 ```sh
