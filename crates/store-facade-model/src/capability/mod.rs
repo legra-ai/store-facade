@@ -11,3 +11,9 @@ pub use missing::MissingCapabilities;
 pub use required::RequiredCapabilities;
 pub use role::CapabilityRole;
 pub use value::Capability;
+
+mod state;
+pub use state::{
+    CapabilityAssertion,
+    CapabilityState,
+};

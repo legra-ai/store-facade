@@ -10,6 +10,7 @@ use rdf_structural_model::{
     Triple,
 };
 use store_facade_model::vocabulary::{
+    FULL_TEXT_SEARCH,
     RDF_TYPE,
     RDFS_LABEL,
     SD_FEATURE,
@@ -17,7 +18,9 @@ use store_facade_model::vocabulary::{
     SF_STORE,
 };
 use store_facade_model::{
+    CapabilityState,
     FacadeError,
+    RequiredCapabilities,
     StoreDescription,
     StoreDescriptionReader,
     StoreIri,
@@ -206,4 +209,52 @@ fn reads_only_the_requested_store() {
     let triples: Vec<Triple> = sample().triples().collect();
     let error = StoreDescription::from_triples(other, &triples).expect_err("nothing about it");
     assert_eq!(error.code(), FacadeError::CODE_INVALID_DESCRIPTION_RDF);
+}
+
+#[test]
+fn capability_states_round_trip_without_granting_query_access() {
+    let feature = FULL_TEXT_SEARCH.capability();
+    let required = RequiredCapabilities::single(feature.clone());
+    for state in [
+        CapabilityState::Enabled,
+        CapabilityState::Disabled,
+        CapabilityState::Unsupported,
+        CapabilityState::Unknown,
+    ] {
+        let description = StoreDescription::builder(store_iri(), sample().slug().clone())
+            .label(tag("en"), "Sales")
+            .capability_state(feature.clone(), state)
+            .build()
+            .unwrap();
+        let json = serde_json::to_string(&description).unwrap();
+        assert_eq!(
+            serde_json::from_str::<StoreDescription>(&json).unwrap(),
+            description
+        );
+        let mut triples: Vec<_> = description.triples().collect();
+        triples.reverse();
+        let round_trip = read(&triples).unwrap();
+        assert_eq!(round_trip, description);
+        assert_eq!(round_trip.capabilities().state(&feature), state);
+        assert_eq!(
+            round_trip.require(&required).is_ok(),
+            state == CapabilityState::Enabled
+        );
+    }
+}
+
+#[test]
+fn rdf_cannot_declare_a_disabled_capability_enabled() {
+    let feature = FULL_TEXT_SEARCH.capability();
+    let description = StoreDescription::builder(store_iri(), sample().slug().clone())
+        .label(tag("en"), "Sales")
+        .capability_state(feature.clone(), CapabilityState::Disabled)
+        .build()
+        .unwrap();
+    let mut triples: Vec<_> = description.triples().collect();
+    triples.push(triple(STORE, SD_FEATURE, Term::iri(feature.iri().clone())));
+    assert_eq!(
+        rdf_error(&triples).code(),
+        FacadeError::CODE_INVALID_DESCRIPTION_RDF
+    );
 }

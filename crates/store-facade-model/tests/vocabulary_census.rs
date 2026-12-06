@@ -8,8 +8,18 @@ use store_facade_model::vocabulary::{
     ALL_CAPABILITIES,
     ONTOLOGY_IRI,
     SF,
+    SF_CAPABILITY,
+    SF_CAPABILITY_ASSERTION,
+    SF_CAPABILITY_ASSERTION_CLASS,
+    SF_CAPABILITY_STATE,
+    SF_DISABLED,
+    SF_ENABLED,
+    SF_ROLE,
     SF_SLUG,
+    SF_STATE,
     SF_STORE,
+    SF_UNKNOWN,
+    SF_UNSUPPORTED,
     TURTLE,
 };
 
@@ -90,7 +100,20 @@ fn every_store_facade_term_is_a_constant() {
     let constants: BTreeSet<String> = ALL_CAPABILITIES
         .iter()
         .map(|term| term.iri())
-        .chain([SF_STORE, SF_SLUG])
+        .chain([
+            SF_STORE,
+            SF_SLUG,
+            SF_CAPABILITY,
+            SF_CAPABILITY_ASSERTION,
+            SF_CAPABILITY_ASSERTION_CLASS,
+            SF_CAPABILITY_STATE,
+            SF_DISABLED,
+            SF_ENABLED,
+            SF_ROLE,
+            SF_STATE,
+            SF_UNKNOWN,
+            SF_UNSUPPORTED,
+        ])
         .filter(|iri| iri.starts_with(SF))
         .map(str::to_owned)
         .collect();

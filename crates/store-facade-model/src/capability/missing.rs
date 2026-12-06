@@ -21,7 +21,7 @@ impl MissingCapabilities {
 impl fmt::Display for MissingCapabilities {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str("the store lacks required capabilities:")?;
-        for capability in &self.0 {
+        for capability in self.0.iter() {
             write!(formatter, " <{capability}>")?;
         }
         Ok(())
