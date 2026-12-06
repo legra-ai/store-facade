@@ -29,6 +29,21 @@ def main():
     if (ontology_iri, RDF.type, owl.Ontology) not in ontology:
         raise AssertionError("missing the Store Facade ontology declaration")
 
+    for term, kind in {
+        SF.Store: owl.Class,
+        SF.CapabilityAssertion: owl.Class,
+        SF.CapabilityState: owl.Class,
+        SF.slug: owl.DatatypeProperty,
+        SF.capabilityAssertion: owl.ObjectProperty,
+        SF.capability: owl.ObjectProperty,
+        SF.role: owl.ObjectProperty,
+        SF.state: owl.ObjectProperty,
+    }.items():
+        if (term, RDF.type, kind) not in ontology:
+            raise AssertionError(f"missing explicit OWL term type for {term}")
+        if (term, RDFS.isDefinedBy, ontology_iri) not in ontology:
+            raise AssertionError(f"missing ontology membership for {term}")
+
     description = Graph()
     description.add((STORE, RDF.type, SF.Store))
     description.add((STORE, SF.slug, Literal("sales-eu")))

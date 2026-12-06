@@ -7,6 +7,7 @@
 
 sf:StoreDescriptionShape
     a sh:NodeShape ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     sh:targetClass sf:Store ;
     sh:targetSubjectsOf sf:slug ;
     sh:nodeKind sh:IRI ;
@@ -46,6 +47,7 @@ sf:StoreDescriptionShape
 
 sf:CapabilityAssertionShape
     a sh:NodeShape ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     sh:targetClass sf:CapabilityAssertion ;
     sh:nodeKind sh:IRI ;
     sh:pattern "^urn:store-facade:assertion:[0-9a-f]{64}:[0-9a-f]{64}$" ;
