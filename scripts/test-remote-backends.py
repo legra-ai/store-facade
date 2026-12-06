@@ -28,10 +28,12 @@ class Backend:
     port: str
     query_path: str
     data_path: str | None
+    default: bool = True
 
 
 BACKENDS = {
     "oxigraph": Backend("7878", "/query", "/store"),
+    "oxilite": Backend("7879", "/query", "/store", default=False),
     "fuseki": Backend("3030", "/test/query", "/test/data"),
     "rdf4j": Backend(
         "8080", "/rdf4j-server/repositories/test",
@@ -248,10 +250,14 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--facade", type=Path, help="Path to the default store-facade executable")
     mode.add_argument("--backends-only", action="store_true", help="Check fixture servers without a facade")
-    parser.add_argument("--backend", choices=BACKENDS, action="append", help="Select an engine (default: all)")
+    parser.add_argument("--backend", choices=BACKENDS, action="append", help="Select an engine (default: Oxigraph, Fuseki, RDF4J and RDFLib)")
     args = parser.parse_args()
     executable = args.facade.resolve(strict=True) if args.facade is not None else None
-    selected = list(dict.fromkeys(args.backend)) if args.backend is not None else list(BACKENDS)
+    selected = (
+        list(dict.fromkeys(args.backend))
+        if args.backend is not None
+        else [name for name, backend in BACKENDS.items() if backend.default]
+    )
     compose = [
         "docker", "compose", "--project-name", f"store-facade-test-{uuid4().hex}",
         "--file", str(FIXTURES / "compose.yaml"),

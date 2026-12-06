@@ -17,6 +17,7 @@ For a backend you already operate, use its full SPARQL query URL, including the 
 | Backend | Compose service | Container port | Query path |
 | --- | --- | --- | --- |
 | [Oxigraph](https://github.com/oxigraph/oxigraph/tree/main/cli) | `oxigraph` | `7878` | `/query` |
+| [Oxilite](https://github.com/Volland/oxilite) | `oxilite` | `7879` | `/query` |
 | [Apache Jena Fuseki](https://jena.apache.org/documentation/fuseki2/fuseki-quick-start.html) | `fuseki` | `3030` | `/test/query` |
 | [Eclipse RDF4J Server](https://rdf4j.org/documentation/tools/server-workbench/) | `rdf4j` | `8080` | `/rdf4j-server/repositories/test` |
 | [RDFLib](https://rdflib.readthedocs.io/en/latest/intro_to_sparql/) | `rdflib` | `8000` | `/query` |
@@ -28,7 +29,7 @@ docker compose -p store-facade-guide -f tests/remote/compose.yaml up -d --build 
 docker compose -p store-facade-guide -f tests/remote/compose.yaml port oxigraph 7878
 ```
 
-Choose the service name and container port from the table for the other backends. Append the query path to the displayed address. The RDFLib service is the repository's test HTTP wrapper around RDFLib's query engine. RDFLib's [SPARQLStore](https://rdflib.readthedocs.io/en/latest/apidocs/rdflib.plugins.stores.sparqlstore/) can query Store Facade from Python.
+Choose the service name and container port from the table for the other backends. Select `oxilite` explicitly to build the pinned SQLite-backed engine from crates.io. Append the query path to the displayed address. The RDFLib service is the repository's test HTTP wrapper around RDFLib's query engine. RDFLib's [SPARQLStore](https://rdflib.readthedocs.io/en/latest/apidocs/rdflib.plugins.stores.sparqlstore/) can query Store Facade from Python.
 
 For RDF4J, create the `test` repository after the server starts. Run the following from the checkout root.
 
@@ -40,11 +41,12 @@ curl --fail-with-body --request PUT \
   "http://${rdf4j_address}/rdf4j-server/repositories/test"
 ```
 
-The examples work with empty stores. To try a populated dataset, load the supplied N-Quads fixture into Oxigraph, Fuseki or RDF4J. The RDFLib test service loads the same fixture at startup.
+The examples work with empty stores. To try a populated dataset, load the supplied N-Quads fixture into Oxigraph, Oxilite, Fuseki or RDF4J. The RDFLib test service loads the same fixture at startup.
 
 | Backend | RDF upload path |
 | --- | --- |
 | Oxigraph | `/store` |
+| Oxilite | `/store` |
 | Fuseki | `/test/data` |
 | RDF4J | `/rdf4j-server/repositories/test/statements` |
 
@@ -109,6 +111,16 @@ curl --fail-with-body \
 ```
 
 The response should have the same boolean value as the direct backend probe. The backend controls its default dataset. Use an explicit `GRAPH` pattern when your query depends on a particular named graph. For clients that share one query URL, use `/query` with a `Store-Ref: example` or `Store-Iri: https://example.org/stores/example` header. Retrieve the public store description at `http://127.0.0.1:8090/store/example/description`. It identifies the logical store and its capabilities while keeping the configured backend endpoint private.
+
+## Check Oxilite compatibility
+
+After building the default binary, run the integration contract against a fresh Oxilite container.
+
+```sh
+python3 scripts/test-remote-backends.py --facade target/debug/store-facade --backend oxilite
+```
+
+The runner provisions the dataset, compares direct and facade-mediated queries, and removes the test container. Oxilite is opt-in because its image builds the CLI from source.
 
 ## Stop a local backend
 
