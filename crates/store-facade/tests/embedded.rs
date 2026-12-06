@@ -325,6 +325,8 @@ async fn http_descriptions_resolve_path_and_header_selectors() {
         assert!(rdf.contains(SALES));
         assert!(rdf.contains("\"Sales\"@en"));
         assert!(!rdf.to_ascii_lowercase().contains("oxigraph"));
+        assert!(rdf.contains("#Unsupported>"));
+        assert!(rdf.contains("#Disabled>"));
         descriptions.push(body);
     }
     assert_eq!(descriptions[0], descriptions[1]);

@@ -10,8 +10,10 @@ use store_facade_model::vocabulary::{
 };
 use store_facade_model::{
     Capability,
+    CapabilityAssertion,
     CapabilityRole,
     CapabilitySet,
+    CapabilityState,
     DescriptionLimit,
     FacadeError,
     QueryLanguage,
@@ -105,8 +107,10 @@ fn capability_sets_are_bounded() {
     );
     let json = serde_json::to_string(
         &(0..=limit)
-            .map(|index| {
-                Capability::try_new(CapabilityRole::Feature, format!("urn:f:{index}")).expect("ok")
+            .map(|index| CapabilityAssertion {
+                capability: Capability::try_new(CapabilityRole::Feature, format!("urn:f:{index}"))
+                    .expect("ok"),
+                state: CapabilityState::Unknown,
             })
             .collect::<Vec<_>>(),
     )

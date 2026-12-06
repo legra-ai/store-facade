@@ -13,20 +13,32 @@
   ],
   "capabilities": [
     {
-      "role": "language",
-      "iri": "http://www.w3.org/ns/sparql-service-description#SPARQL11Query"
+      "capability": {
+        "role": "language",
+        "iri": "http://www.w3.org/ns/sparql-service-description#SPARQL11Query"
+      },
+      "state": "enabled"
     },
     {
-      "role": "language",
-      "iri": "https://ns.legra.ai/store-facade#SPARQL12Query"
+      "capability": {
+        "role": "language",
+        "iri": "https://ns.legra.ai/store-facade#SPARQL12Query"
+      },
+      "state": "enabled"
     },
     {
-      "role": "feature",
-      "iri": "https://ns.legra.ai/store-facade#NamedGraphs"
+      "capability": {
+        "role": "feature",
+        "iri": "https://ns.legra.ai/store-facade#NamedGraphs"
+      },
+      "state": "enabled"
     },
     {
-      "role": "entailment-regime",
-      "iri": "http://www.w3.org/ns/entailment/RDFS"
+      "capability": {
+        "role": "entailment-regime",
+        "iri": "http://www.w3.org/ns/entailment/RDFS"
+      },
+      "state": "enabled"
     }
   ]
 }

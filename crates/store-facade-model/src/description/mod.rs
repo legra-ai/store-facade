@@ -1,5 +1,6 @@
 //! Store descriptions: the small RDF graph a caller holds about one store.
 
+mod assertion_rdf;
 mod builder;
 mod label;
 mod labels;

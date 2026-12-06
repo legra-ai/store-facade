@@ -21,8 +21,10 @@ pub use cache::{
 };
 pub use capability::{
     Capability,
+    CapabilityAssertion,
     CapabilityRole,
     CapabilitySet,
+    CapabilityState,
     MissingCapabilities,
     RequiredCapabilities,
 };
