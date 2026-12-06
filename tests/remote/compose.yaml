@@ -25,3 +25,10 @@ services:
       dockerfile: Rdflib.Dockerfile
     ports:
       - "127.0.0.1::8000"
+
+  oxilite:
+    build:
+      context: .
+      dockerfile: Oxilite.Dockerfile
+    ports:
+      - "127.0.0.1::7879"
