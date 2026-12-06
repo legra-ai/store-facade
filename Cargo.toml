@@ -5,6 +5,7 @@ members = [
     "crates/store-facade-contract",
     "crates/store-facade-model",
     "crates/store-facade-oxigraph",
+    "crates/store-facade-sparql-http",
 ]
 
 [workspace.package]

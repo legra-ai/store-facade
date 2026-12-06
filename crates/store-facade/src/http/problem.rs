@@ -23,6 +23,10 @@ struct Document {
 }
 
 impl Problem {
+    pub(super) const fn new(status: StatusCode, code: &'static str) -> Self {
+        Self { status, code }
+    }
+
     pub(super) const fn invalid_selector() -> Self {
         Self {
             status: StatusCode::BAD_REQUEST,
@@ -39,6 +43,7 @@ impl From<FacadeError> for Problem {
             }
             FacadeError::InvalidStoreIri { .. }
             | FacadeError::InvalidStoreSlug { .. }
+            | FacadeError::EmptyQuery
             | FacadeError::MissingStoreSelector
             | FacadeError::ConflictingStoreSelectors => StatusCode::BAD_REQUEST,
             _ => StatusCode::INTERNAL_SERVER_ERROR,

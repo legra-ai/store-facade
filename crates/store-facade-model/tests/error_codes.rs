@@ -44,6 +44,7 @@ fn the_catalogue_is_pinned() {
             "duplicate-store-slug",
             "missing-store-selector",
             "conflicting-store-selectors",
+            "unsupported-result-format",
         ]
     );
     let unique: BTreeSet<ErrorCode> = FacadeError::CODES.into_iter().collect();

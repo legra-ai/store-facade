@@ -10,17 +10,20 @@ labels and its capabilities. The technology behind a store stays hidden.
 | ----- | ------- |
 | [`store-facade`](crates/store-facade/src/lib.rs) | Embedded runtime for describing and querying configured logical stores (not yet published) |
 | [`store-facade-model`](crates/store-facade-model) | Store identity, RDF store descriptions, the capability vocabulary, operator bindings and the streaming query contract |
+| [`store-facade-sparql-http`](crates/store-facade-sparql-http) | A binding for remote SPARQL 1.1 query endpoints (not yet published) |
 | [`store-facade-oxigraph`](crates/store-facade-oxigraph) | A binding over embedded Oxigraph, in memory or on disk (not yet published) |
 | [`store-facade-contract`](crates/store-facade-contract) | The capability contract suite every binding runs (development crate) |
 
 Only `store-facade-model` is published for now: the shared release pipeline
-publishes one crate per repository, so the runtime and Oxigraph binding stay
+publishes one crate per repository, so the runtime and backend bindings stay
 `publish = false` until it publishes several crates in dependency order.
 
-The default `store-facade` library omits the embedded database engine. Enable
-`embedded-oxigraph` to build `store-facade-with-oxigraph`, the local
-description service with an in-process Oxigraph store. The `store-facade`
-executable is planned for deployments backed by remote SPARQL endpoints.
+The default `store-facade` executable queries remote SPARQL endpoints without
+an embedded database engine. Enable `embedded-oxigraph` to build
+`store-facade-with-oxigraph`, the local description service with an
+in-process Oxigraph store.
+
+Use the [remote SPARQL setup guide](docs/remote-sparql.md) to connect an external store.
 
 Start with the [Store Facade background](docs/background/overview.md) for the
 architecture and planned service capabilities.

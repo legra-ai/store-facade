@@ -7,7 +7,7 @@ permalink: /background/query-execution/
 
 # Query Execution and Portability
 
-The proposed HTTP facade starts with query and update endpoints that follow the [SPARQL Protocol](https://www.w3.org/TR/sparql11-protocol/). A caller can supply a store-specific URL or a store selector on a shared endpoint. Every selector resolves to a canonical Store IRI before authorisation and dispatch. Graph Store Protocol support and deployment remain open. Cypher and GraphQL are planned after SPARQL.
+The HTTP facade provides a read-only [SPARQL Protocol](https://www.w3.org/TR/sparql11-protocol/) query endpoint for [remote stores](../remote-sparql.md). SPARQL Update is planned. A caller can supply a store-specific URL or a store selector on a shared endpoint. Every selector resolves to a canonical Store IRI before authorisation and dispatch. Graph Store Protocol support and deployment remain open. Cypher and GraphQL are planned after SPARQL.
 
 The embedded runtime already resolves configured slugs to canonical Store IRIs. Slugs must be unique within a facade. When callers supply more than one selector, all must resolve to the same configured store.
 
@@ -20,7 +20,7 @@ An application can mount `store_facade::http::description_router` to expose the 
 | `GET /store/{slug}/description` | The path slug. Optional `Store-Ref` and `Store-Iri` headers must agree with it. |
 | `GET /description` | `Store-Ref` for a slug or `Store-Iri` for the canonical IRI. Both may be supplied if they agree. |
 
-Unknown stores return 404. Missing, malformed, repeated or conflicting selectors return 400. The response carries a problem document with a machine-readable code in either case. The current routes serve Turtle. JSON-LD negotiation and the SPARQL query and update endpoints are planned separately.
+Unknown stores return 404. Missing, malformed, repeated or conflicting selectors return 400. The response carries a problem document with a machine-readable code in either case. The current routes serve Turtle. JSON-LD negotiation and SPARQL Update remain planned.
 
 ### Run the local service with embedded Oxigraph
 
