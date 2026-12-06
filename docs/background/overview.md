@@ -12,11 +12,11 @@ A technical catalog helps callers choose a store by characteristics such as avai
 
 ## Deployment modes
 
-The `StoreFacade` Rust library runs in an application. The local HTTP service binary hosts the same runtime and uses the same backend bindings. The proposed `StoreFacadeClient` connects to a hosted facade. Standard SPARQL clients can use the store-specific HTTP endpoints directly. Python packages are planned for the model, runtime and service, and remote client.
+The `StoreFacade` Rust library runs in an application. The default library build omits the database engine. The optional `embedded-oxigraph` feature enables the `store-facade-with-oxigraph` binary for local testing. The default `store-facade` binary [connects to external SPARQL services](../remote-sparql.md), so deployments can provision database CPU and memory separately from the facade. The proposed `StoreFacadeClient` connects to a hosted facade. Standard SPARQL clients can use the store-specific HTTP endpoints directly. Python packages are planned for the model, runtime and service, and remote client.
 
 ## Implementation status
 
-The repository contains the shared Rust model, an embedded Oxigraph binding for in-memory and on-disk stores, and a capability contract suite. The embedded runtime opens configured bindings for one backend implementation and provides description lookup and streaming queries by Store IRI. The model is published on [crates.io](https://crates.io/crates/store-facade-model). The library also provides mountable HTTP routes for Turtle store descriptions. The standalone binary serves those routes on loopback. The remote client, SPARQL endpoints, and catalog are design work.
+The repository contains the shared Rust model, an embedded Oxigraph binding for in-memory and on-disk stores, and a capability contract suite. The embedded runtime opens configured bindings for one backend implementation and provides description lookup and streaming queries by Store IRI. The model is published on [crates.io](https://crates.io/crates/store-facade-model). The library also provides mountable HTTP routes for Turtle store descriptions. Both standalone binaries serve those routes on loopback. The default binary also serves read-only SPARQL 1.1 queries against remote stores. The dedicated remote client, SPARQL Update, and catalog are design work.
 
 ## Background topics
 

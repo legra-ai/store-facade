@@ -8,14 +8,40 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish = false
+autobins = false
+
+[features]
+default = []
+embedded-oxigraph = ["dep:store-facade-oxigraph"]
+
+[[bin]]
+name = "store-facade-with-oxigraph"
+path = "src/bin/store-facade-with-oxigraph.rs"
+required-features = ["embedded-oxigraph"]
+
+[[bin]]
+name = "store-facade"
+path = "src/bin/store-facade.rs"
+
+[[test]]
+name = "embedded"
+required-features = ["embedded-oxigraph"]
+
+[[test]]
+name = "service"
+required-features = ["embedded-oxigraph"]
 
 [dependencies]
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
+iri-rfc3987.workspace = true
+mime = "0.3"
 oxrdf = "0.3.5"
+percent-encoding = "2"
 rdf-structural-model.workspace = true
 serde.workspace = true
 store-facade-model.workspace = true
-store-facade-oxigraph = { path = "../store-facade-oxigraph" }
+store-facade-sparql-http = { path = "../store-facade-sparql-http" }
+store-facade-oxigraph = { path = "../store-facade-oxigraph", optional = true }
 tokio = { workspace = true, features = ["fs", "io-util", "net"] }
 toml = { version = "1.2", default-features = false, features = ["parse", "serde"] }
 tokio-util.workspace = true

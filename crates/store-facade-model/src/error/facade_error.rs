@@ -168,6 +168,9 @@ pub enum FacadeError {
     /// The supplied selectors resolve to different logical stores.
     #[error("store selectors resolve to different stores")]
     ConflictingStoreSelectors,
+    /// The upstream query endpoint could not provide a requested result format.
+    #[error("the query endpoint cannot provide an accepted result format")]
+    UnsupportedResultFormat,
 }
 
 impl FacadeError {
@@ -233,8 +236,12 @@ impl FacadeError {
     pub const CODE_CONFLICTING_STORE_SELECTORS: ErrorCode =
         ErrorCode::new("conflicting-store-selectors");
 
+    /// Code of [`FacadeError::UnsupportedResultFormat`].
+    pub const CODE_UNSUPPORTED_RESULT_FORMAT: ErrorCode =
+        ErrorCode::new("unsupported-result-format");
+
     /// The complete catalogue, in declaration order.
-    pub const CODES: [ErrorCode; 28] = [
+    pub const CODES: [ErrorCode; 29] = [
         Self::CODE_INVALID_STORE_IRI,
         Self::CODE_INVALID_STORE_SLUG,
         Self::CODE_INVALID_CAPABILITY,
@@ -263,6 +270,7 @@ impl FacadeError {
         Self::CODE_DUPLICATE_STORE_SLUG,
         Self::CODE_MISSING_STORE_SELECTOR,
         Self::CODE_CONFLICTING_STORE_SELECTORS,
+        Self::CODE_UNSUPPORTED_RESULT_FORMAT,
     ];
 
     /// This error's stable code.
@@ -297,6 +305,7 @@ impl FacadeError {
             Self::DuplicateStoreSlug { .. } => Self::CODE_DUPLICATE_STORE_SLUG,
             Self::MissingStoreSelector => Self::CODE_MISSING_STORE_SELECTOR,
             Self::ConflictingStoreSelectors => Self::CODE_CONFLICTING_STORE_SELECTORS,
+            Self::UnsupportedResultFormat => Self::CODE_UNSUPPORTED_RESULT_FORMAT,
         }
     }
 

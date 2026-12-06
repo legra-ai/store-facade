@@ -1,0 +1,27 @@
+services:
+  oxigraph:
+    image: oxigraph/oxigraph:0.5.13@sha256:260454ee29c091d2cdb99dd156212594ff3127850627adb4cfdcd9b1e425d480
+    command: ["serve", "--bind", "0.0.0.0:7878"]
+    ports:
+      - "127.0.0.1::7878"
+
+  fuseki:
+    build:
+      context: .
+      dockerfile: Fuseki.Dockerfile
+    ports:
+      - "127.0.0.1::3030"
+
+  rdf4j:
+    build:
+      context: .
+      dockerfile: Rdf4j.Dockerfile
+    ports:
+      - "127.0.0.1::8080"
+
+  rdflib:
+    build:
+      context: .
+      dockerfile: Rdflib.Dockerfile
+    ports:
+      - "127.0.0.1::8000"
