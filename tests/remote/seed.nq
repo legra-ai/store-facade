@@ -1,0 +1,3 @@
+<https://example.org/alice> <https://example.org/name> "Alícia"@pt .
+<https://example.org/alice> <https://example.org/rank> "7"^^<http://www.w3.org/2001/XMLSchema#integer> .
+<https://example.org/bob> <https://example.org/name> "Bob"@en <https://example.org/team> .
