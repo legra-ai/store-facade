@@ -25,3 +25,25 @@ pub const SD_FEATURE_CLASS: &str = "http://www.w3.org/ns/sparql-service-descript
 /// `sd:EntailmentRegime`: the class of entailment-regime capabilities.
 pub const SD_ENTAILMENT_REGIME_CLASS: &str =
     "http://www.w3.org/ns/sparql-service-description#EntailmentRegime";
+
+/// The property linking a store to a capability assertion.
+pub const SF_CAPABILITY_ASSERTION: &str = "https://ns.legra.ai/store-facade#capabilityAssertion";
+/// The state of a capability assertion.
+pub const SF_STATE: &str = "https://ns.legra.ai/store-facade#state";
+/// The class of configured capability states.
+pub const SF_CAPABILITY_STATE: &str = "https://ns.legra.ai/store-facade#CapabilityState";
+/// The enabled state.
+pub const SF_ENABLED: &str = "https://ns.legra.ai/store-facade#Enabled";
+/// The disabled state.
+pub const SF_DISABLED: &str = "https://ns.legra.ai/store-facade#Disabled";
+/// The unsupported state.
+pub const SF_UNSUPPORTED: &str = "https://ns.legra.ai/store-facade#Unsupported";
+/// The unknown state.
+pub const SF_UNKNOWN: &str = "https://ns.legra.ai/store-facade#Unknown";
+/// The class of capability assertions.
+pub const SF_CAPABILITY_ASSERTION_CLASS: &str =
+    "https://ns.legra.ai/store-facade#CapabilityAssertion";
+/// The capability IRI in an assertion.
+pub const SF_CAPABILITY: &str = "https://ns.legra.ai/store-facade#capability";
+/// The Service Description property identifying an assertion's role.
+pub const SF_ROLE: &str = "https://ns.legra.ai/store-facade#role";

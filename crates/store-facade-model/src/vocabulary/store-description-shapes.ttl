@@ -39,4 +39,34 @@ sf:StoreDescriptionShape
     ], [
         sh:path sd:entailmentRegime ;
         sh:nodeKind sh:IRI
+    ], [
+        sh:path sf:capabilityAssertion ;
+        sh:node sf:CapabilityAssertionShape
+    ] .
+
+sf:CapabilityAssertionShape
+    a sh:NodeShape ;
+    sh:targetClass sf:CapabilityAssertion ;
+    sh:nodeKind sh:IRI ;
+    sh:pattern "^urn:store-facade:assertion:[0-9a-f]{64}:[0-9a-f]{64}$" ;
+    sh:closed true ;
+    sh:property [
+        sh:path rdf:type ;
+        sh:hasValue sf:CapabilityAssertion ;
+        sh:maxCount 1
+    ], [
+        sh:path sf:role ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:in (sd:supportedLanguage sd:feature sd:entailmentRegime)
+    ], [
+        sh:path sf:capability ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:IRI
+    ], [
+        sh:path sf:state ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:in (sf:Enabled sf:Disabled sf:Unsupported sf:Unknown)
     ] .

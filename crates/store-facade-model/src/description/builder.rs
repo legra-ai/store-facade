@@ -3,6 +3,7 @@ use rdf_structural_model::LanguageTag;
 use crate::{
     Capability,
     CapabilitySet,
+    CapabilityState,
     FacadeError,
     LabelText,
     StoreDescription,
@@ -45,10 +46,22 @@ impl StoreDescriptionBuilder {
         self
     }
 
-    /// Adds a capability.
-    pub fn capability(mut self, capability: impl Into<Capability>) -> Self {
+    /// Adds an enabled capability.
+    pub fn capability(self, capability: impl Into<Capability>) -> Self {
+        self.capability_state(capability, CapabilityState::Enabled)
+    }
+
+    /// Adds a capability with its configured state.
+    pub fn capability_state(
+        mut self,
+        capability: impl Into<Capability>,
+        state: CapabilityState,
+    ) -> Self {
         if self.error.is_none() {
-            self.error = self.capabilities.insert(capability.into()).err();
+            self.error = self
+                .capabilities
+                .assert_state(capability.into(), state)
+                .err();
         }
         self
     }

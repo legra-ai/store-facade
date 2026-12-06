@@ -7,7 +7,6 @@ use crate::vocabulary::PER_QUERY_TIMEOUT;
 use crate::{
     CacheKey,
     Capability,
-    CapabilitySet,
     DescriptionLimit,
     FacadeError,
     QueryLanguage,
@@ -31,7 +30,7 @@ pub struct QueryRequest {
     text: QueryText,
     // bounded: at most `QueryRequest::MAX_REQUIRED_FEATURES` capabilities.
     #[serde(default)]
-    requires: CapabilitySet,
+    requires: RequiredCapabilities,
     #[serde(default)]
     timeout: Option<QueryTimeout>,
 }
@@ -47,7 +46,7 @@ impl QueryRequest {
             store,
             language,
             text,
-            requires: CapabilitySet::new(),
+            requires: RequiredCapabilities::empty(),
             timeout: None,
         }
     }
@@ -61,14 +60,14 @@ impl QueryRequest {
     /// [`QueryRequest::MAX_REQUIRED_FEATURES`].
     pub fn requiring(mut self, capability: impl Into<Capability>) -> Result<Self, FacadeError> {
         let capability = capability.into();
-        if !self.requires.contains(&capability)
-            && self.requires.len() >= Self::MAX_REQUIRED_FEATURES
+        if !self.requires.as_set().contains(&capability)
+            && self.requires.as_set().len() >= Self::MAX_REQUIRED_FEATURES
         {
             return Err(FacadeError::LimitExceeded {
                 limit: DescriptionLimit::Capabilities,
             });
         }
-        self.requires.insert(capability)?;
+        self.requires = self.requires.with(capability)?;
         Ok(self)
     }
 
@@ -113,7 +112,7 @@ impl QueryRequest {
         let all = core::iter::once(self.language.capability().clone())
             .chain(self.requires.iter().cloned())
             .chain(timeout);
-        RequiredCapabilities::new(CapabilitySet::within_limit(all))
+        RequiredCapabilities::within_limit(all)
     }
 
     /// Confirms `description` is the addressed store and can answer.

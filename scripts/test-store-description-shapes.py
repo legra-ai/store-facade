@@ -36,6 +36,22 @@ def main():
     description.add((STORE, SD.supportedLanguage, SD.SPARQL11Query))
     check(shapes, description, True, "store with an enabled capability")
 
+    assertion = URIRef("urn:store-facade:assertion:" + "a" * 64 + ":" + "b" * 64)
+    with_assertion = Graph()
+    with_assertion += description
+    with_assertion.add((STORE, SF.capabilityAssertion, assertion))
+    with_assertion.add((assertion, RDF.type, SF.CapabilityAssertion))
+    with_assertion.add((assertion, SF.role, SD.feature))
+    with_assertion.add((assertion, SF.capability, SF.FullTextSearch))
+    with_assertion.add((assertion, SF.state, SF.Disabled))
+    check(shapes, with_assertion, True, "store with a disabled capability")
+    with_assertion.add((assertion, SF.state, SF.Enabled))
+    check(shapes, with_assertion, False, "conflicting assertion states")
+    with_assertion.remove((assertion, SF.state, None))
+    check(shapes, with_assertion, False, "missing assertion state")
+    with_assertion.add((assertion, SF.state, SF.OtherState))
+    check(shapes, with_assertion, False, "undefined assertion state")
+
     replacements = [
         (RDF.type, None, "missing type"),
         (RDF.type, SF.OtherType, "incorrect type"),

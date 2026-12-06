@@ -11,6 +11,7 @@ use serde::{
 };
 use store_facade_model::vocabulary::{
     CapabilityTerm,
+    EXACT_LITERAL_PRESERVATION,
     NAMED_GRAPHS,
     PER_QUERY_TIMEOUT,
     RDF12_TERMS,
@@ -23,6 +24,7 @@ use store_facade_model::vocabulary::{
 };
 use store_facade_model::{
     CapabilitySet,
+    CapabilityState,
     FacadeError,
 };
 
@@ -145,17 +147,23 @@ impl OxigraphConfig {
         self.result_buffer
     }
 
-    /// The capabilities a store of this configuration supports.
+    /// The capabilities and configured states of this store.
     ///
-    /// Exact literal preservation is not among them: the store keeps typed
-    /// literals in canonical form, so `"01"^^xsd:integer` returns as `"1"`.
-    #[must_use]
-    pub fn capabilities(&self) -> CapabilitySet {
-        let union = self
-            .union_default_graph
-            .then(|| UNION_DEFAULT_GRAPH.capability());
-        // bounded: nine catalogue terms at most.
-        CapabilitySet::try_from_iter(
+    /// Oxigraph canonicalizes typed literals, so exact literal preservation
+    /// is unsupported. The union default graph is controlled by configuration.
+    ///
+    /// # Errors
+    ///
+    /// Returns a capability-model error if the built-in declarations are
+    /// invalid.
+    pub fn capabilities(&self) -> Result<CapabilitySet, FacadeError> {
+        let union_state = if self.union_default_graph {
+            CapabilityState::Enabled
+        } else {
+            CapabilityState::Disabled
+        };
+        // bounded: ten catalogue terms.
+        let mut capabilities = CapabilitySet::try_from_iter(
             [
                 SPARQL11_QUERY,
                 SPARQL11_UPDATE,
@@ -166,10 +174,13 @@ impl OxigraphConfig {
                 TRANSACTIONS,
                 PER_QUERY_TIMEOUT,
             ]
-            .map(CapabilityTerm::capability)
-            .into_iter()
-            .chain(union),
-        )
-        .unwrap_or_default()
+            .map(CapabilityTerm::capability),
+        )?;
+        capabilities.assert_state(UNION_DEFAULT_GRAPH.capability(), union_state)?;
+        capabilities.assert_state(
+            EXACT_LITERAL_PRESERVATION.capability(),
+            CapabilityState::Unsupported,
+        )?;
+        Ok(capabilities)
     }
 }

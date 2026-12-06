@@ -33,7 +33,7 @@ impl Binder for OxigraphBinder {
     /// starting up, or from a blocking context.
     fn bind(&self, binding: StoreBinding<OxigraphConfig>) -> Result<OxigraphStore, FacadeError> {
         self.check(&binding)?;
-        let capabilities = binding.config().capabilities();
+        let capabilities = binding.config().capabilities()?;
         let (description, config) = binding.into_parts(capabilities)?;
         OxigraphStore::open(description, &config)
     }

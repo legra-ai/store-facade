@@ -33,6 +33,39 @@ sf:slug a rdf:Property ;
     rdfs:range xsd:string ;
     rdfs:comment "A short handle: 1 to 63 bytes of a-z, 0-9 and '-', starting with a letter, without a trailing or doubled '-'."@en .
 
+sf:CapabilityAssertion a rdfs:Class ;
+    rdfs:label "Capability assertion"@en .
+
+sf:CapabilityState a rdfs:Class ;
+    rdfs:label "Capability state"@en .
+
+sf:Enabled a sf:CapabilityState ;
+    rdfs:comment "The configured store provides the capability."@en .
+
+sf:Disabled a sf:CapabilityState ;
+    rdfs:comment "The capability is available but disabled in this configuration."@en .
+
+sf:Unsupported a sf:CapabilityState ;
+    rdfs:comment "The configured binding cannot supply the capability."@en .
+
+sf:Unknown a sf:CapabilityState ;
+    rdfs:comment "The capability has not been established."@en .
+
+sf:capabilityAssertion a rdf:Property ;
+    rdfs:domain sf:Store ;
+    rdfs:range sf:CapabilityAssertion .
+
+sf:capability a rdf:Property ;
+    rdfs:domain sf:CapabilityAssertion .
+
+sf:role a rdf:Property ;
+    rdfs:domain sf:CapabilityAssertion ;
+    rdfs:range rdf:Property .
+
+sf:state a rdf:Property ;
+    rdfs:domain sf:CapabilityAssertion ;
+    rdfs:range sf:CapabilityState .
+
 # Language capabilities (sd:supportedLanguage)
 
 sd:SPARQL11Query a sd:Language ;

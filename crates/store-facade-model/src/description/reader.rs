@@ -7,9 +7,14 @@ use rdf_structural_model::{
     XSD_STRING,
 };
 
+use super::assertion_rdf::{
+    self,
+    Assertions,
+};
 use crate::vocabulary::{
     RDF_TYPE,
     RDFS_LABEL,
+    SF_CAPABILITY_ASSERTION,
     SF_SLUG,
     SF_STORE,
 };
@@ -42,18 +47,23 @@ pub struct StoreDescriptionReader {
     slug: Option<StoreSlug>,
     labels: StoreLabels,
     capabilities: CapabilitySet,
+    assertion_prefix: String,
+    assertions: Assertions,
 }
 
 impl StoreDescriptionReader {
     /// A reader for the description of `iri`.
     #[must_use]
-    pub const fn new(iri: StoreIri) -> Self {
+    pub fn new(iri: StoreIri) -> Self {
+        let assertion_prefix = assertion_rdf::prefix(&iri);
         Self {
             iri,
             typed: false,
             slug: None,
             labels: StoreLabels::new(),
             capabilities: CapabilitySet::new(),
+            assertion_prefix,
+            assertions: Assertions::default(),
         }
     }
 
@@ -66,6 +76,10 @@ impl StoreDescriptionReader {
     pub fn accept(&mut self, triple: &Triple) -> Result<bool, FacadeError> {
         match triple.subject() {
             Subject::Iri(subject) if subject == self.iri.as_iri() => {}
+            Subject::Iri(subject) if subject.as_str().starts_with(&self.assertion_prefix) => {
+                self.assertions.accept(subject, triple)?;
+                return Ok(true);
+            }
             _ => return Ok(false),
         }
         let predicate = triple.predicate().as_str();
@@ -73,6 +87,7 @@ impl StoreDescriptionReader {
         match predicate {
             RDF_TYPE => self.accept_type(object)?,
             SF_SLUG => self.accept_slug(object)?,
+            SF_CAPABILITY_ASSERTION => self.assertions.link(&self.assertion_prefix, object)?,
             RDFS_LABEL => self
                 .labels
                 .insert(StoreLabel::try_from_literal(Self::literal(object)?)?)?,
@@ -102,13 +117,15 @@ impl StoreDescriptionReader {
     ///
     /// [`FacadeError::InvalidDescriptionRdf`] without `rdf:type sf:Store`,
     /// [`FacadeError::MissingSlug`] or [`FacadeError::MissingLabel`].
-    pub fn finish(self) -> Result<StoreDescription, FacadeError> {
+    pub fn finish(mut self) -> Result<StoreDescription, FacadeError> {
         if !self.typed {
             return Err(FacadeError::InvalidDescriptionRdf {
                 reason: "a store description states rdf:type sf:Store",
             });
         }
         let slug = self.slug.ok_or(FacadeError::MissingSlug)?;
+        self.assertions
+            .finish(&self.assertion_prefix, &mut self.capabilities)?;
         StoreDescription::try_new(self.iri, slug, self.labels, self.capabilities)
     }
 
@@ -149,7 +166,7 @@ impl StoreDescriptionReader {
         let Some(role) = CapabilityRole::from_predicate(predicate) else {
             return Err(FacadeError::InvalidDescriptionRdf {
                 reason: "a store description uses only rdf:type, sf:slug, rdfs:label, \
-                         sd:supportedLanguage, sd:feature and sd:entailmentRegime",
+                         sd:supportedLanguage, sd:feature, sd:entailmentRegime and sf:capabilityAssertion",
             });
         };
         let Term::Iri(iri) = object else {
