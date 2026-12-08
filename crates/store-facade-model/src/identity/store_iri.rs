@@ -32,6 +32,19 @@ impl StoreIri {
     }
 
     /// Wraps an already checked IRI.
+    ///
+    /// ```
+    /// use store_facade_model::StoreIri;
+    /// let store = StoreIri::from_iri("urn:store:checked".parse().unwrap());
+    /// assert_eq!(store.as_str(), "urn:store:checked");
+    /// ```
+    ///
+    /// An unchecked empty absolute IRI cannot enter this boundary.
+    ///
+    /// ```compile_fail
+    /// use store_facade_model::StoreIri;
+    /// let _ = StoreIri::from_iri(Default::default());
+    /// ```
     #[must_use]
     pub const fn from_iri(iri: Iri<String>) -> Self {
         Self(iri)

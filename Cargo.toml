@@ -22,8 +22,8 @@ store-facade-model = { path = "crates/store-facade-model" }
 oxigraph = { version = "0.5.13", features = ["rdf-12"] }
 blake3 = "1.8.7"
 futures-core = "0.3.34"
-iri-rfc3987 = "=0.3.10"
-rdf-structural-model = "=0.7.6"
+iri-rfc3987 = "=0.3.15"
+rdf-structural-model = "=0.7.11"
 serde = { version = "1", features = ["derive"] }
 thiserror = "2"
 tokio-util = { version = "0.7.20", default-features = false }
