@@ -6,6 +6,7 @@
 #
 # Each subject below starts a line; the census test relies on that layout.
 
+@prefix ann:     <https://ekgf.org/ontology/annotation#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix ent:     <http://www.w3.org/ns/entailment/> .
 @prefix ga:      <https://ekgf.org/ontology/grapharch#> .
@@ -23,14 +24,16 @@
     owl:versionInfo "1" ;
     vann:preferredNamespacePrefix "sf" ;
     vann:preferredNamespaceUri "https://ns.legra.ai/store-facade#" ;
-    ga:slug "store-facade" .
+    ga:slug "store-facade" ;
+    ann:markdownDescription "The Logical Store Ontology describes the public contract of a graph store addressed through Store Facade. A description tells a client which logical store it is addressing, how to display it, and which query capabilities its configured binding supplies.\n\nThe contract is independent of the backend implementation. Several deployments can supply the same contract, and a deployment can supply different contracts for different stores. Configuration details such as credentials, physical topology, and backend selection stay with the operator.\n\n**Capability state and readiness answer different questions.** A configured capability can stay enabled during an outage. Clients can use the description for discovery and check availability at execution time."@en .
 
 # Description terms
 
 sf:Store a owl:Class ;
     rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:label "Store"@en ;
-    rdfs:comment "A logical query store, addressed only by its IRI."@en .
+    rdfs:comment "A logical query store, addressed only by its IRI."@en ;
+    ann:markdownDescription "Use the Store IRI as the canonical identity of a logical store. A slug is a shorter selector that a facade resolves to the same IRI. Language-tagged labels supply human-readable names, with at most one label per language in the description profile.\n\nA minimal description with one enabled query language looks like this:\n\n```turtle\n@prefix sf:   <https://ns.legra.ai/store-facade#> .\n@prefix sd:   <http://www.w3.org/ns/sparql-service-description#> .\n@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n\n<https://example.org/stores/sales>\n    a sf:Store ;\n    sf:slug \"sales\" ;\n    rdfs:label \"Sales\"@en ;\n    sd:supportedLanguage sd:SPARQL11Query .\n```"@en .
 
 sf:slug a owl:DatatypeProperty ;
     rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
@@ -38,17 +41,20 @@ sf:slug a owl:DatatypeProperty ;
     rdfs:subPropertyOf dcterms:identifier ;
     rdfs:domain sf:Store ;
     rdfs:range xsd:string ;
-    rdfs:comment "A short handle: 1 to 63 bytes of a-z, 0-9 and '-', starting with a letter, without a trailing or doubled '-'."@en .
+    rdfs:comment "A short handle: 1 to 63 bytes of a-z, 0-9 and '-', starting with a letter, without a trailing or doubled '-'."@en ;
+    ann:markdownDescription "The slug is a facade-local selector. For example, `sales-eu` can resolve to `https://example.org/stores/sales`. Use the Store IRI in durable references and when sharing an identifier across facades.\n\nThe description profile requires one slug. It starts with a lowercase ASCII letter and may contain lowercase ASCII letters, digits, and single internal hyphens. Its maximum length is 63 bytes."@en .
 
 sf:CapabilityAssertion a owl:Class ;
     rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:label "Capability assertion"@en ;
-    rdfs:comment "A statement of a configured store’s state for one capability in a specific role."@en .
+    rdfs:comment "A statement of a configured store’s state for one capability in a specific role."@en ;
+    ann:markdownDescription "A capability assertion describes one **store, role, and capability** combination. Link the store to the assertion with `sf:capabilityAssertion`. The assertion carries exactly one `sf:role`, one `sf:capability`, and one `sf:state`.\n\nStore Facade emits direct SPARQL Service Description statements for enabled capabilities so standard clients can discover them. It emits assertion resources for explicitly disabled, unsupported, and unknown capabilities. A client can distinguish an explicit unknown assertion from the absence of an assertion, although both mean the capability is unestablished.\n\nThe assertion IRI is deterministic for the store, role, and capability. The Rust reader validates the identifier and rejects conflicting states for the same combination."@en .
 
 sf:CapabilityState a owl:Class ;
     rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:label "Capability state"@en ;
-    rdfs:comment "The configured availability of a capability, independent of current readiness."@en .
+    rdfs:comment "The configured availability of a capability, independent of current readiness."@en ;
+    ann:markdownDescription "Only **enabled** capabilities satisfy query requirements. The four states have these meanings:\n\n- `sf:Enabled` means the configured store supplies the advertised semantics.\n- `sf:Disabled` means a configuration change could enable the capability.\n- `sf:Unsupported` means the configured binding cannot supply the capability.\n- `sf:Unknown` means the capability has yet to be established.\n\nTreat an omitted capability as unknown. A runtime failure is a readiness observation and can occur even while a capability is enabled."@en .
 
 sf:Enabled a sf:CapabilityState ;
     rdf:type owl:NamedIndividual ;
@@ -79,27 +85,31 @@ sf:capabilityAssertion a owl:ObjectProperty ;
     rdfs:domain sf:Store ;
     rdfs:range sf:CapabilityAssertion ;
     rdfs:label "capability assertion link"@en ;
-    rdfs:comment "Relates a store to an explicit assertion about one of its capabilities."@en .
+    rdfs:comment "Relates a store to an explicit assertion about one of its capabilities."@en ;
+    ann:markdownDescription "Follow this relation from a store to the details of an explicitly stated capability. Read the role, capability IRI, and state together. The absence of this link for a particular capability can also mean that the store advertises it as enabled through a direct SPARQL Service Description statement."@en .
 
 sf:capability a owl:ObjectProperty ;
     rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:domain sf:CapabilityAssertion ;
     rdfs:label "asserted capability"@en ;
-    rdfs:comment "Identifies the capability whose state the assertion records."@en .
+    rdfs:comment "Identifies the capability whose state the assertion records."@en ;
+    ann:markdownDescription "The object names the capability itself. For example, `sd:SPARQL11Query` identifies the query language and `sf:NamedGraphs` identifies named graph support. Interpret the IRI with the role on the same assertion."@en .
 
 sf:role a owl:ObjectProperty ;
     rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:domain sf:CapabilityAssertion ;
     rdfs:range rdf:Property ;
     rdfs:label "capability role"@en ;
-    rdfs:comment "Identifies the SPARQL Service Description property for the asserted capability."@en .
+    rdfs:comment "Identifies the SPARQL Service Description property for the asserted capability."@en ;
+    ann:markdownDescription "The role is the IRI of the SPARQL Service Description predicate that would advertise this capability if enabled:\n\n- `sd:supportedLanguage` for a query or update language.\n- `sd:feature` for a feature.\n- `sd:entailmentRegime` for an entailment regime."@en .
 
 sf:state a owl:ObjectProperty ;
     rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:domain sf:CapabilityAssertion ;
     rdfs:range sf:CapabilityState ;
     rdfs:label "asserted state"@en ;
-    rdfs:comment "Identifies the configured state recorded by the capability assertion."@en .
+    rdfs:comment "Identifies the configured state recorded by the capability assertion."@en ;
+    ann:markdownDescription "The object is one of the four named capability states. This state applies to the identified capability and role for the store linked to the assertion. It describes configured support independently of current backend availability."@en .
 
 # Language capabilities (sd:supportedLanguage)
 
