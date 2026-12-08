@@ -44,6 +44,22 @@ def main():
         if (term, RDFS.isDefinedBy, ontology_iri) not in ontology:
             raise AssertionError(f"missing ontology membership for {term}")
 
+    for graph in (ontology, shapes):
+        local_terms = {
+            term
+            for term in graph.subjects(RDF.type)
+            if isinstance(term, URIRef) and term.startswith(str(SF))
+        }
+        for term in sorted(local_terms):
+            for predicate in (RDFS.label, RDFS.comment):
+                if not any(
+                    isinstance(value, Literal)
+                    and value.language == "en"
+                    and str(value).strip()
+                    for value in graph.objects(term, predicate)
+                ):
+                    raise AssertionError(f"{term} needs an English {predicate}")
+
     description = Graph()
     description.add((STORE, RDF.type, SF.Store))
     description.add((STORE, SF.slug, Literal("sales-eu")))

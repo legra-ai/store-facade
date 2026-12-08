@@ -7,6 +7,8 @@
 
 sf:StoreDescriptionShape
     a sh:NodeShape ;
+    rdfs:label "store description shape"@en ;
+    rdfs:comment "Validates a published logical store description."@en ;
     rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     sh:targetClass sf:Store ;
     sh:targetSubjectsOf sf:slug ;
@@ -47,6 +49,8 @@ sf:StoreDescriptionShape
 
 sf:CapabilityAssertionShape
     a sh:NodeShape ;
+    rdfs:label "capability assertion shape"@en ;
+    rdfs:comment "Validates an explicit capability assertion in a store description."@en ;
     rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     sh:targetClass sf:CapabilityAssertion ;
     sh:nodeKind sh:IRI ;

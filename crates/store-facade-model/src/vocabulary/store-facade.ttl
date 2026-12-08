@@ -8,17 +8,22 @@
 
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix ent:     <http://www.w3.org/ns/entailment/> .
+@prefix ga:      <https://ekgf.org/ontology/grapharch#> .
 @prefix owl:     <http://www.w3.org/2002/07/owl#> .
 @prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix sd:      <http://www.w3.org/ns/sparql-service-description#> .
 @prefix sf:      <https://ns.legra.ai/store-facade#> .
+@prefix vann:    <http://purl.org/vocab/vann/> .
 @prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
 
 <https://ns.legra.ai/store-facade> a owl:Ontology ;
     rdfs:label "Logical Store Ontology"@en ;
     rdfs:comment "The public identity and capabilities of logical query stores."@en ;
-    owl:versionInfo "1" .
+    owl:versionInfo "1" ;
+    vann:preferredNamespacePrefix "sf" ;
+    vann:preferredNamespaceUri "https://ns.legra.ai/store-facade#" ;
+    ga:slug "store-facade" .
 
 # Description terms
 
@@ -37,11 +42,13 @@ sf:slug a owl:DatatypeProperty ;
 
 sf:CapabilityAssertion a owl:Class ;
     rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
-    rdfs:label "Capability assertion"@en .
+    rdfs:label "Capability assertion"@en ;
+    rdfs:comment "A statement of a configured store’s state for one capability in a specific role."@en .
 
 sf:CapabilityState a owl:Class ;
     rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
-    rdfs:label "Capability state"@en .
+    rdfs:label "Capability state"@en ;
+    rdfs:comment "The configured availability of a capability, independent of current readiness."@en .
 
 sf:Enabled a sf:CapabilityState ;
     rdf:type owl:NamedIndividual ;
@@ -70,21 +77,29 @@ sf:Unknown a sf:CapabilityState ;
 sf:capabilityAssertion a owl:ObjectProperty ;
     rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:domain sf:Store ;
-    rdfs:range sf:CapabilityAssertion .
+    rdfs:range sf:CapabilityAssertion ;
+    rdfs:label "capability assertion link"@en ;
+    rdfs:comment "Relates a store to an explicit assertion about one of its capabilities."@en .
 
 sf:capability a owl:ObjectProperty ;
     rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
-    rdfs:domain sf:CapabilityAssertion .
+    rdfs:domain sf:CapabilityAssertion ;
+    rdfs:label "asserted capability"@en ;
+    rdfs:comment "Identifies the capability whose state the assertion records."@en .
 
 sf:role a owl:ObjectProperty ;
     rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:domain sf:CapabilityAssertion ;
-    rdfs:range rdf:Property .
+    rdfs:range rdf:Property ;
+    rdfs:label "capability role"@en ;
+    rdfs:comment "Identifies the SPARQL Service Description property for the asserted capability."@en .
 
 sf:state a owl:ObjectProperty ;
     rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
     rdfs:domain sf:CapabilityAssertion ;
-    rdfs:range sf:CapabilityState .
+    rdfs:range sf:CapabilityState ;
+    rdfs:label "asserted state"@en ;
+    rdfs:comment "Identifies the configured state recorded by the capability assertion."@en .
 
 # Language capabilities (sd:supportedLanguage)
 
@@ -97,12 +112,14 @@ sd:SPARQL11Update a sd:Language ;
 sf:SPARQL12Query a sd:Language ;
     rdf:type owl:NamedIndividual ;
     rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
-    rdfs:label "SPARQL 1.2 Query"@en .
+    rdfs:label "SPARQL 1.2 Query"@en ;
+    rdfs:comment "Support for the SPARQL 1.2 Query language."@en .
 
 sf:SPARQL12Update a sd:Language ;
     rdf:type owl:NamedIndividual ;
     rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
-    rdfs:label "SPARQL 1.2 Update"@en .
+    rdfs:label "SPARQL 1.2 Update"@en ;
+    rdfs:comment "Support for the SPARQL 1.2 Update language."@en .
 
 # Feature capabilities (sd:feature)
 
@@ -133,7 +150,8 @@ sf:Transactions a sd:Feature ;
 sf:NamedGraphs a sd:Feature ;
     rdf:type owl:NamedIndividual ;
     rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
-    rdfs:label "named graphs"@en .
+    rdfs:label "named graphs"@en ;
+    rdfs:comment "Support for identifying and querying named graphs in an RDF dataset."@en .
 
 sd:UnionDefaultGraph a sd:Feature ;
     rdfs:label "union default graph"@en .
@@ -141,12 +159,14 @@ sd:UnionDefaultGraph a sd:Feature ;
 sf:FullTextSearch a sd:Feature ;
     rdf:type owl:NamedIndividual ;
     rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
-    rdfs:label "full-text search"@en .
+    rdfs:label "full-text search"@en ;
+    rdfs:comment "Support for querying indexed text by words or phrases."@en .
 
 sf:GeoSPARQL a sd:Feature ;
     rdf:type owl:NamedIndividual ;
     rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
-    rdfs:label "GeoSPARQL"@en .
+    rdfs:label "GeoSPARQL"@en ;
+    rdfs:comment "Support for geospatial queries using the GeoSPARQL vocabulary and functions."@en .
 
 sf:PerQueryTimeout a sd:Feature ;
     rdf:type owl:NamedIndividual ;
