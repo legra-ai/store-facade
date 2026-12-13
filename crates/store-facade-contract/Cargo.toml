@@ -8,8 +8,9 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 readme = "README.md"
+keywords = ["rdf", "sparql", "store", "facade", "testing"]
+categories = ["development-tools::testing", "database"]
 # A development crate: bindings use it from their tests only.
-publish = false
 
 [dependencies]
 futures-util.workspace = true

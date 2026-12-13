@@ -7,7 +7,9 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-publish = false
+readme = "README.md"
+keywords = ["rdf", "sparql", "store", "facade", "http"]
+categories = ["database", "web-programming::http-client"]
 
 [dependencies]
 bytes = "1"
@@ -19,6 +21,11 @@ serde.workspace = true
 store-facade-model.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true
+
+[dev-dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+tokio = { workspace = true, features = ["net"] }
+toml = { version = "1.2", default-features = false, features = ["parse", "serde"] }
 
 [lints]
 workspace = true

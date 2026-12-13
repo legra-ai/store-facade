@@ -10,9 +10,6 @@ repository.workspace = true
 readme = "README.md"
 keywords = ["rdf", "sparql", "store", "facade", "oxigraph"]
 categories = ["database"]
-# Not published yet: the shared release pipeline publishes one crate per
-# repository. See the repository README.
-publish = false
 
 [dependencies]
 futures-core.workspace = true

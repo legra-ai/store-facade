@@ -7,7 +7,9 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-publish = false
+readme = "README.md"
+keywords = ["rdf", "sparql", "store", "facade", "service"]
+categories = ["database", "web-programming::http-server"]
 autobins = false
 
 [features]
@@ -56,8 +58,8 @@ serde.workspace = true
 spargebra = { version = "=0.4.9", features = ["sep-0002", "sep-0006", "sparql-12"] }
 sparql-results = { version = "0.4.7", optional = true }
 store-facade-model.workspace = true
-store-facade-sparql-http = { path = "../store-facade-sparql-http" }
-store-facade-oxigraph = { path = "../store-facade-oxigraph", optional = true }
+store-facade-sparql-http.workspace = true
+store-facade-oxigraph = { workspace = true, optional = true }
 tokio = { workspace = true, features = ["fs", "io-util", "net", "sync"] }
 toml = { version = "1.2", default-features = false, features = ["parse", "serde"] }
 tokio-util.workspace = true

@@ -2076,6 +2076,7 @@ dependencies = [
 name = "store-facade-sparql-http"
 version = "0.2.28"
 dependencies = [
+ "axum",
  "bytes",
  "futures-core",
  "futures-util",
@@ -2085,6 +2086,7 @@ dependencies = [
  "store-facade-model",
  "tokio",
  "tokio-util",
+ "toml",
 ]
 
 [[package]]

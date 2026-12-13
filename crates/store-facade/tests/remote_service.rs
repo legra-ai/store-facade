@@ -20,21 +20,6 @@ use futures_util::{
     StreamExt,
     stream,
 };
-use store_facade_model::vocabulary::SPARQL11_QUERY;
-use store_facade_model::{
-    Binder,
-    FacadeError,
-    QueryLanguage,
-    QueryRequest,
-    QueryText,
-    QueryTimeout,
-    StoreBinding,
-};
-use store_facade_sparql_http::{
-    SparqlHttpBinder,
-    SparqlHttpConfig,
-    SparqlHttpOptions,
-};
 use tokio::io::{
     AsyncBufReadExt,
     AsyncReadExt,
@@ -47,7 +32,6 @@ use tokio::net::{
 };
 use tokio::process::Command;
 use tokio::time::timeout;
-use tokio_util::sync::CancellationToken;
 
 #[tokio::test]
 async fn remote_queries_cross_the_listener_and_preserve_results_and_errors() {
@@ -215,51 +199,4 @@ async fn endpoint(uri: Uri, headers: HeaderMap, body: String) -> impl IntoRespon
         Some("default-graph-uri=https%3A%2F%2Fexample.org%2Fgraph")
     );
     (content_type, r#"{"head":{},"boolean":true}"#).into_response()
-}
-
-#[tokio::test]
-async fn remote_library_client_checks_cancellation_and_transfer_deadline() {
-    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let address = listener.local_addr().unwrap();
-    let backend = tokio::spawn(async {
-        let app = Router::new().route("/sparql", post(core::future::pending::<&'static str>));
-        axum::serve(listener, app).await.unwrap();
-    });
-    let binding: StoreBinding<SparqlHttpConfig> = toml::from_str(&format!(
-        r#"
-store = "https://example.org/stores/sales"
-slug = "sales"
-implementation = "sparql-http"
-labels = [{{ language = "en", text = "Sales" }}]
-config.endpoint = "http://{address}/sparql"
-"#
-    ))
-    .unwrap();
-    let query = QueryRequest::new(
-        binding.store().clone(),
-        QueryLanguage::try_from(SPARQL11_QUERY).unwrap(),
-        QueryText::try_new("ASK {}").unwrap(),
-    )
-    .with_timeout(QueryTimeout::try_from_millis(50).unwrap());
-    let store = SparqlHttpBinder::new().unwrap().bind(binding).unwrap();
-
-    let cancellation = CancellationToken::new();
-    cancellation.cancel();
-    let cancelled = store
-        .query_protocol(&query, SparqlHttpOptions::default(), cancellation)
-        .await;
-    assert!(matches!(cancelled, Err(FacadeError::Cancelled)));
-
-    let timed_out = timeout(
-        Duration::from_secs(5),
-        store.query_protocol(
-            &query,
-            SparqlHttpOptions::default(),
-            CancellationToken::new(),
-        ),
-    )
-    .await
-    .unwrap();
-    assert!(matches!(timed_out, Err(FacadeError::Timeout)));
-    backend.abort();
 }

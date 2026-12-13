@@ -17,8 +17,10 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/legra-ai/store-facade"
 
 [workspace.dependencies]
-store-facade-contract = { path = "crates/store-facade-contract" }
-store-facade-model = { path = "crates/store-facade-model" }
+store-facade-contract = { path = "crates/store-facade-contract", version = "0.2.28" }
+store-facade-model = { path = "crates/store-facade-model", version = "0.2.28" }
+store-facade-oxigraph = { path = "crates/store-facade-oxigraph", version = "0.2.28" }
+store-facade-sparql-http = { path = "crates/store-facade-sparql-http", version = "0.2.28" }
 oxigraph = { version = "0.5.13", default-features = false, features = ["rdf-12"] }
 blake3 = "1.8.7"
 futures-core = "0.3.34"

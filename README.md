@@ -8,15 +8,14 @@ labels and its capabilities. The technology behind a store stays hidden.
 
 | Crate | Purpose |
 | ----- | ------- |
-| [`store-facade`](crates/store-facade/src/lib.rs) | Embedded runtime for describing and querying configured logical stores (not yet published) |
+| [`store-facade`](crates/store-facade) | Embedded runtime and service for describing and querying configured logical stores |
 | [`store-facade-model`](crates/store-facade-model) | Store identity, RDF store descriptions, the capability vocabulary, operator bindings and the streaming query contract |
-| [`store-facade-sparql-http`](crates/store-facade-sparql-http) | A binding for remote SPARQL 1.1 query endpoints (not yet published) |
-| [`store-facade-oxigraph`](crates/store-facade-oxigraph) | A binding over embedded Oxigraph, in memory or on disk (not yet published) |
-| [`store-facade-contract`](crates/store-facade-contract) | The capability contract suite every binding runs (development crate) |
+| [`store-facade-sparql-http`](crates/store-facade-sparql-http) | A binding for remote SPARQL 1.1 query endpoints |
+| [`store-facade-oxigraph`](crates/store-facade-oxigraph) | A binding over embedded Oxigraph, in memory or on disk |
+| [`store-facade-contract`](crates/store-facade-contract) | The capability contract suite every binding runs from its tests, published for bindings in other repositories |
 
-Only `store-facade-model` is published for now: the shared release pipeline
-publishes one crate per repository, so the runtime and backend bindings stay
-`publish = false` until it publishes several crates in dependency order.
+Every crate is published to crates.io at the same version, in dependency
+order, by each release.
 
 The default `store-facade` executable queries remote SPARQL endpoints and embeds an in-memory
 engine for the built-in Store Catalog. Enable `embedded-oxigraph` to build
