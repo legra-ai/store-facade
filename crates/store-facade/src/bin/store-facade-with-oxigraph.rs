@@ -1,4 +1,4 @@
-//! Standalone HTTP service for locally embedded Oxigraph stores.
+//! Standalone SPARQL query service for locally embedded Oxigraph stores.
 
 mod service;
 
@@ -6,18 +6,24 @@ use std::error::Error;
 
 use service::ServiceConfig;
 use store_facade::StoreFacade;
-use store_facade::http::catalog_router;
+use store_facade::http::oxigraph_router;
 use store_facade_oxigraph::OxigraphBinder;
 use tokio::net::TcpListener;
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn Error>> {
-    let ServiceConfig { listen, stores } =
-        ServiceConfig::from_args("usage: store-facade-with-oxigraph <config.toml>").await?;
-    let facade =
+    let ServiceConfig {
+        listen,
+        default_store,
+        stores,
+    } = ServiceConfig::from_args("usage: store-facade-with-oxigraph <config.toml>").await?;
+    let mut facade =
         tokio::task::spawn_blocking(move || StoreFacade::bind(&OxigraphBinder, stores)).await??;
+    if let Some(store) = default_store {
+        facade = facade.with_default_store(store)?;
+    }
     let listener = TcpListener::bind(listen).await?;
     println!("Listening on {}", listener.local_addr()?);
-    axum::serve(listener, catalog_router(facade)).await?;
+    axum::serve(listener, oxigraph_router(facade)).await?;
     Ok(())
 }

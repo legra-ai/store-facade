@@ -31,6 +31,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "async-trait"
+version = "0.1.92"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "82f6aeea286b8eb4dd3431a1be1b59d290ace00f5bfd8e2a159bc2a05e2c1667"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
+
+[[package]]
 name = "atomic-waker"
 version = "1.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -922,6 +933,9 @@ name = "json-event-parser"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "574b0cd5e90ee2ba03a66d0611fc9a09c9a0c28b2ecc2dc8a181dd31a53ca5d7"
+dependencies = [
+ "tokio",
+]
 
 [[package]]
 name = "libc"
@@ -1097,6 +1111,7 @@ dependencies = [
  "oxrdf",
  "ryu-js",
  "thiserror",
+ "tokio",
 ]
 
 [[package]]
@@ -1125,6 +1140,7 @@ dependencies = [
  "oxrdfxml",
  "oxttl",
  "thiserror",
+ "tokio",
 ]
 
 [[package]]
@@ -1136,8 +1152,9 @@ dependencies = [
  "oxilangtag",
  "oxiri",
  "oxrdf",
- "quick-xml",
+ "quick-xml 0.42.0",
  "thiserror",
+ "tokio",
 ]
 
 [[package]]
@@ -1170,6 +1187,7 @@ dependencies = [
  "oxiri",
  "oxrdf",
  "thiserror",
+ "tokio",
 ]
 
 [[package]]
@@ -1307,11 +1325,23 @@ checksum = "a1d01941d82fa2ab50be1e79e6714289dd7cde78eba4c074bc5a4374f650dfe0"
 
 [[package]]
 name = "quick-xml"
+version = "0.41.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e660451e55124f798a69a5af3f49ccfbefbd41910eefd25caf2393e1f3473ec1"
+dependencies = [
+ "memchr",
+ "serde",
+ "tokio",
+]
+
+[[package]]
+name = "quick-xml"
 version = "0.42.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "41b1177fdf999d2321d3fb46ff47159d9c1fb9ad66a4879f8c50a0b504615e9b"
 dependencies = [
  "memchr",
+ "tokio",
 ]
 
 [[package]]
@@ -1884,7 +1914,7 @@ dependencies = [
  "json-event-parser",
  "memchr",
  "oxrdf",
- "quick-xml",
+ "quick-xml 0.42.0",
  "thiserror",
 ]
 
@@ -1937,6 +1967,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "sparql-results"
+version = "0.4.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f213fff2193565eef79a66a8e2057462d9aeff69893de5fc04ddfafaa0ec1f20"
+dependencies = [
+ "async-trait",
+ "indexmap",
+ "quick-xml 0.41.0",
+ "rhusky",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+]
+
+[[package]]
 name = "stable_deref_trait"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1947,14 +1993,19 @@ name = "store-facade"
 version = "0.2.26"
 dependencies = [
  "axum",
+ "futures-core",
  "futures-util",
+ "http-body",
  "iri-rfc3987",
  "mime",
  "oxigraph",
  "oxrdf",
+ "oxrdfio",
  "percent-encoding",
  "rdf-structural-model",
  "serde",
+ "spargebra",
+ "sparql-results",
  "store-facade-model",
  "store-facade-oxigraph",
  "store-facade-sparql-http",
@@ -2019,7 +2070,6 @@ dependencies = [
  "bytes",
  "futures-core",
  "futures-util",
- "iri-rfc3987",
  "mime",
  "reqwest",
  "serde",

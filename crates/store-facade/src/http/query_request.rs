@@ -11,19 +11,26 @@ use axum::http::{
 };
 use iri_rfc3987::Iri;
 use percent_encoding::percent_decode_str;
-use store_facade_model::QueryText;
+use store_facade_model::{
+    QueryDataset,
+    QueryText,
+    StoreIri,
+};
 
 use super::problem::Problem;
+use super::problem_code::ProblemCode;
 
 const MAX_QUERY_BYTES: usize = 1024 * 1024;
-const MAX_DATASET_GRAPHS: usize = 256;
 
+/// The SPARQL 1.1 Protocol parameters of one query request, plus the
+/// facade's `store` selector.
 #[derive(Default)]
 pub(super) struct QueryParameters {
     query: Option<String>,
-    // bounded: at most MAX_DATASET_GRAPHS in total, read from capped input.
-    pub(super) default_graphs: Vec<Iri<String>>,
-    pub(super) named_graphs: Vec<Iri<String>>,
+    /// The `default-graph-uri` and `named-graph-uri` graphs.
+    pub(super) dataset: QueryDataset,
+    /// The `store` parameter: a Store IRI.
+    pub(super) store: Option<StoreIri>,
 }
 
 impl QueryParameters {
@@ -54,12 +61,12 @@ impl QueryParameters {
                 }
                 let bytes = to_bytes(body, MAX_QUERY_BYTES)
                     .await
-                    .map_err(|_| Problem::new(StatusCode::PAYLOAD_TOO_LARGE, "query-too-large"))?;
+                    .map_err(|_| too_large())?;
                 match content_type.essence_str() {
                     "application/sparql-query" => {
                         parameters.query = Some(
                             std::str::from_utf8(&bytes)
-                                .map_err(|_| invalid_query_parameters())?
+                                .map_err(|_| Problem::invalid_query_parameters())?
                                 .to_owned(),
                         );
                     }
@@ -70,26 +77,24 @@ impl QueryParameters {
             _ => {
                 return Err(Problem::new(
                     StatusCode::METHOD_NOT_ALLOWED,
-                    "unsupported-query-method",
+                    ProblemCode::UNSUPPORTED_QUERY_METHOD,
                 ));
             }
         }
 
-        let text = parameters
-            .query
-            .take()
-            .ok_or(Problem::new(StatusCode::BAD_REQUEST, "missing-query"))?;
+        let text = parameters.query.take().ok_or(Problem::new(
+            StatusCode::BAD_REQUEST,
+            ProblemCode::MISSING_QUERY,
+        ))?;
         Ok((QueryText::try_new(text).map_err(Problem::from)?, parameters))
     }
 
     fn form(&mut self, input: &[u8], allow_query: bool) -> Result<(), Problem> {
         if input.len() > MAX_QUERY_BYTES {
-            return Err(Problem::new(
-                StatusCode::PAYLOAD_TOO_LARGE,
-                "query-too-large",
-            ));
+            return Err(too_large());
         }
-        let encoded = std::str::from_utf8(input).map_err(|_| invalid_query_parameters())?;
+        let encoded =
+            std::str::from_utf8(input).map_err(|_| Problem::invalid_query_parameters())?;
         for field in encoded.split('&').filter(|field| !field.is_empty()) {
             let (name, value) = field.split_once('=').unwrap_or((field, ""));
             let name = decode_form_field(name)?;
@@ -99,17 +104,22 @@ impl QueryParameters {
                     self.query = Some(value);
                 }
                 "default-graph-uri" | "named-graph-uri" => {
-                    if self.default_graphs.len() + self.named_graphs.len() == MAX_DATASET_GRAPHS {
-                        return Err(invalid_query_parameters());
-                    }
-                    let graph = Iri::parse_owned(value).map_err(|_| invalid_query_parameters())?;
-                    if name == "default-graph-uri" {
-                        self.default_graphs.push(graph);
+                    let graph =
+                        Iri::parse_owned(value).map_err(|_| Problem::invalid_query_parameters())?;
+                    let dataset = core::mem::take(&mut self.dataset);
+                    self.dataset = if name == "default-graph-uri" {
+                        dataset.with_default_graph(graph)
                     } else {
-                        self.named_graphs.push(graph);
+                        dataset.with_named_graph(graph)
                     }
+                    .map_err(|_| Problem::invalid_query_parameters())?;
                 }
-                _ => return Err(invalid_query_parameters()),
+                "store" if self.store.is_none() => {
+                    self.store =
+                        Some(StoreIri::try_new(value).map_err(|_| Problem::invalid_selector())?);
+                }
+                "store" => return Err(Problem::invalid_selector()),
+                _ => return Err(Problem::invalid_query_parameters()),
             }
         }
         Ok(())
@@ -126,23 +136,23 @@ fn decode_form_field(field: &str) -> Result<String, Problem> {
                 .get(offset + 1..offset + 3)
                 .is_some_and(|digits| digits.iter().all(u8::is_ascii_hexdigit))
         {
-            return Err(invalid_query_parameters());
+            return Err(Problem::invalid_query_parameters());
         }
     }
     let spaces = field.replace('+', " ");
     percent_decode_str(&spaces)
         .decode_utf8()
         .map(std::borrow::Cow::into_owned)
-        .map_err(|_| invalid_query_parameters())
+        .map_err(|_| Problem::invalid_query_parameters())
 }
 
-fn invalid_query_parameters() -> Problem {
-    Problem::new(StatusCode::BAD_REQUEST, "invalid-query-parameters")
+const fn too_large() -> Problem {
+    Problem::new(StatusCode::PAYLOAD_TOO_LARGE, ProblemCode::QUERY_TOO_LARGE)
 }
 
-fn unsupported_query_content_type() -> Problem {
+const fn unsupported_query_content_type() -> Problem {
     Problem::new(
         StatusCode::UNSUPPORTED_MEDIA_TYPE,
-        "unsupported-query-content-type",
+        ProblemCode::UNSUPPORTED_QUERY_CONTENT_TYPE,
     )
 }

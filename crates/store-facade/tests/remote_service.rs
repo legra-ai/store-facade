@@ -100,7 +100,7 @@ config.endpoint = "http://{backend_address}/sparql"
         .unwrap();
     let address = line.trim().strip_prefix("Listening on ").unwrap();
 
-    let get = "GET /store/sales/sparql/query?query=ASK%20%7B%7D&default-graph-uri=https%3A%2F%2Fexample.org%2Fgraph HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n";
+    let get = "GET /store/sales/sparql?query=ASK%20%7B%7D&default-graph-uri=https%3A%2F%2Fexample.org%2Fgraph HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n";
     let response = send(address, get).await;
     assert!(response.starts_with("HTTP/1.1 200 OK"), "{response}");
     assert!(
@@ -111,12 +111,12 @@ config.endpoint = "http://{backend_address}/sparql"
 
     let form = "query=ASK%20%7B%7D&default-graph-uri=https%3A%2F%2Fexample.org%2Fgraph";
     let request = format!(
-        "POST /query HTTP/1.1\r\nHost: localhost\r\nStore-Ref: sales\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{form}",
+        "POST /sparql HTTP/1.1\r\nHost: localhost\r\nStore-Ref: sales\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{form}",
         form.len()
     );
     assert!(send(address, &request).await.contains(r#""boolean":true"#));
 
-    let request = "GET /store/sales/sparql/query?query=ASK%20%7B%7D%FF HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n";
+    let request = "GET /store/sales/sparql?query=ASK%20%7B%7D%FF HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n";
     let response = send(address, request).await;
     assert!(
         response.starts_with("HTTP/1.1 400 Bad Request"),
@@ -124,11 +124,11 @@ config.endpoint = "http://{backend_address}/sparql"
     );
     assert!(response.contains("invalid-query-parameters"), "{response}");
 
-    let request = "GET /store/sales/sparql/query?query=ASK%20%7B%7D%20%23%EF%BF%BD HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n";
+    let request = "GET /store/sales/sparql?query=ASK%20%7B%7D%20%23%EF%BF%BD HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n";
     let response = send(address, request).await;
     assert!(response.starts_with("HTTP/1.1 200 OK"), "{response}");
 
-    let request = "GET /store/sales/sparql/query?query=invalid HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n";
+    let request = "GET /store/sales/sparql?query=invalid HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n";
     let response = send(address, request).await;
     assert!(
         response.starts_with("HTTP/1.1 400 Bad Request"),
@@ -137,7 +137,7 @@ config.endpoint = "http://{backend_address}/sparql"
     assert!(response.contains("invalid-query"), "{response}");
     assert!(!response.contains("private backend"), "{response}");
 
-    let request = "GET /store/sales/sparql/query?query=truncated HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n";
+    let request = "GET /store/sales/sparql?query=truncated HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n";
     let response = send(address, request).await;
     assert!(response.starts_with("HTTP/1.1 200 OK"), "{response}");
     assert!(!response.ends_with("0\r\n\r\n"), "{response}");
@@ -155,7 +155,7 @@ async fn verify_catalog_offline(address: &str) {
     assert!(response.starts_with("HTTP/1.1 200 OK"), "{response}");
     assert!(response.contains("https://ns.legra.ai/store-facade/catalog"));
 
-    let catalog_query = "GET /store/catalog/sparql/query?query=SELECT%20%3Fstore%20WHERE%20%7B%20%3Fstore%20%3Chttp%3A%2F%2Fwww.w3.org%2Fns%2Fsparql-service-description%23supportedLanguage%3E%20%3Chttp%3A%2F%2Fwww.w3.org%2Fns%2Fsparql-service-description%23SPARQL11Query%3E%20%7D HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n";
+    let catalog_query = "GET /store/catalog/sparql?query=SELECT%20%3Fstore%20WHERE%20%7B%20%3Fstore%20%3Chttp%3A%2F%2Fwww.w3.org%2Fns%2Fsparql-service-description%23supportedLanguage%3E%20%3Chttp%3A%2F%2Fwww.w3.org%2Fns%2Fsparql-service-description%23SPARQL11Query%3E%20%7D HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n";
     let response = send(address, catalog_query).await;
     assert!(response.starts_with("HTTP/1.1 200 OK"), "{response}");
     assert!(
@@ -171,7 +171,7 @@ async fn verify_catalog_offline(address: &str) {
         "ASK%20%7B%20SERVICE%20%3Chttp%3A%2F%2F127.0.0.1%3A1%2F%3E%20%7B%3Fs%20%3Fp%20%3Fo%7D%20%7D",
     ] {
         let request = format!(
-            "GET /query?query={query} HTTP/1.1\r\nHost: localhost\r\nStore-Ref: catalog\r\nConnection: close\r\n\r\n"
+            "GET /sparql?query={query} HTTP/1.1\r\nHost: localhost\r\nStore-Ref: catalog\r\nConnection: close\r\n\r\n"
         );
         let response = send(address, &request).await;
         assert!(

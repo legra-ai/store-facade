@@ -1,6 +1,5 @@
 use core::time::Duration;
 
-use iri_rfc3987::Iri;
 use reqwest::StatusCode;
 use reqwest::header::{
     self,
@@ -23,13 +22,10 @@ use crate::{
 const DEFAULT_TIMEOUT: Duration = Duration::from_secs(30);
 const DEFAULT_ACCEPT: &str = "application/sparql-results+json, application/n-triples";
 
-/// Optional dataset and media selectors for a SPARQL Protocol request.
+/// Optional media selectors for a SPARQL Protocol request. The request's
+/// own [`store_facade_model::QueryDataset`] supplies the dataset.
 #[derive(Default)]
 pub struct SparqlHttpOptions<'a> {
-    /// Graphs to use as the default graph.
-    pub default_graphs: &'a [Iri<String>],
-    /// Named graphs to make available to the query.
-    pub named_graphs: &'a [Iri<String>],
     /// Accepted response formats. An absent value requests SPARQL Results JSON
     /// or N-Triples.
     pub accept: Option<&'a HeaderValue>,
@@ -70,17 +66,18 @@ impl SparqlHttpStore {
         cancellation: CancellationToken,
     ) -> Result<RemoteResponse, FacadeError> {
         let mut endpoint = self.endpoint.url();
-        if !options.default_graphs.is_empty() || !options.named_graphs.is_empty() {
+        let dataset = request.dataset();
+        if !dataset.is_empty() {
             let mut pairs = endpoint.query_pairs_mut();
             pairs.extend_pairs(
-                options
-                    .default_graphs
+                dataset
+                    .default_graphs()
                     .iter()
                     .map(|graph| ("default-graph-uri", graph.as_str())),
             );
             pairs.extend_pairs(
-                options
-                    .named_graphs
+                dataset
+                    .named_graphs()
                     .iter()
                     .map(|graph| ("named-graph-uri", graph.as_str())),
             );

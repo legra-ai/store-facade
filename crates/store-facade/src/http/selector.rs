@@ -13,10 +13,14 @@ use crate::{
     StoreSelector,
 };
 
+/// Resolves the store a request selects: by path slug, then the `Store-Iri`
+/// and `Store-Ref` headers, then the `store` parameter. Every selector given
+/// must name the same store; with none, the facade's default store applies.
 pub(super) fn select_store<'a, S: QueryStore>(
     facade: &'a StoreFacade<S>,
     path: Result<Option<Path<String>>, PathRejection>,
     headers: &HeaderMap,
+    parameter: Option<&StoreIri>,
 ) -> Result<&'a StoreIri, Problem> {
     let path_slug = path
         .map_err(|_| Problem::invalid_selector())?
@@ -32,11 +36,12 @@ pub(super) fn select_store<'a, S: QueryStore>(
         .transpose()
         .map_err(Problem::from)?;
 
-    // bounded: the route supports exactly these three selector positions.
+    // bounded: the route supports exactly these four selector positions.
     let selectors: Vec<_> = [
         path_slug.as_ref().map(StoreSelector::Slug),
         iri.as_ref().map(StoreSelector::Iri),
         header_slug.as_ref().map(StoreSelector::Slug),
+        parameter.map(StoreSelector::Iri),
     ]
     .into_iter()
     .flatten()

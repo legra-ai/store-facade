@@ -302,7 +302,7 @@ fn multiple_selectors_must_resolve_to_the_same_store() {
 
 #[tokio::test]
 async fn description_router_exposes_no_query_routes() {
-    let request = Request::get("/store/catalog/query?query=ASK%20%7B%7D")
+    let request = Request::get("/store/catalog/sparql?query=ASK%20%7B%7D")
         .body(Body::empty())
         .unwrap();
     let response = store_facade::http::description_router(open())

@@ -8,7 +8,10 @@ use std::path::{
 
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
-use store_facade_model::StoreBinding;
+use store_facade_model::{
+    StoreBinding,
+    StoreIri,
+};
 use tokio::fs::File;
 use tokio::io::AsyncReadExt;
 
@@ -18,6 +21,9 @@ const MAX_CONFIG_BYTES: usize = 1024 * 1024;
 #[serde(deny_unknown_fields)]
 pub(crate) struct ServiceConfig<C> {
     pub(crate) listen: SocketAddr,
+    /// The store a query that selects none goes to.
+    #[serde(default)]
+    pub(crate) default_store: Option<StoreIri>,
     // bounded: deserialized from at most MAX_CONFIG_BYTES of operator TOML.
     // The runtime rejects more than MAX_STORES bindings before opening any.
     pub(crate) stores: Vec<StoreBinding<C>>,

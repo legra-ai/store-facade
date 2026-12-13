@@ -52,7 +52,7 @@ async fn starts_and_serves_descriptions_over_tcp() {
         assert!(response.contains("https://example.org/stores/sales"));
         let mut stream = TcpStream::connect(address).await.unwrap();
         stream.write_all(
-            b"GET /query?query=ASK%20%7B%20%3Chttps%3A%2F%2Fexample.org%2Fstores%2Fsales%3E%20%3Fp%20%3Fo%20%7D HTTP/1.1\r\nHost: localhost\r\nStore-Iri: https://ns.legra.ai/store-facade/catalog\r\nConnection: close\r\n\r\n"
+            b"GET /sparql?query=ASK%20%7B%20%3Chttps%3A%2F%2Fexample.org%2Fstores%2Fsales%3E%20%3Fp%20%3Fo%20%7D HTTP/1.1\r\nHost: localhost\r\nStore-Iri: https://ns.legra.ai/store-facade/catalog\r\nConnection: close\r\n\r\n"
         ).await.unwrap();
         let mut response = String::new();
         stream.read_to_string(&mut response).await.unwrap();

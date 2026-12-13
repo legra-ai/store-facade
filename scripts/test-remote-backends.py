@@ -222,10 +222,10 @@ def test_facade(executable, endpoint):
         )
         assert_results(
             lambda statement, accept: post_query(
-                origin + "/query", statement, accept=accept, store_iri=STORE_IRI,
+                origin + "/sparql", statement, accept=accept, store_iri=STORE_IRI,
             )
         )
-        query_path = origin + "/store/test/sparql/query"
+        query_path = origin + "/store/test/sparql"
         form = urlencode({
             "query": 'ASK { <https://example.org/alice> <https://example.org/name> "Alícia"@pt }',
         })
@@ -239,7 +239,7 @@ def test_facade(executable, endpoint):
         for method, response in cases:
             if json.loads(expect(response, HTTPStatus.OK, JSON_RESULTS)).get("boolean") is not True:
                 raise RuntimeError(f"{method} ASK did not return true")
-        failure = post_query(origin + "/store/test/sparql/query", "NOT A QUERY")
+        failure = post_query(origin + "/store/test/sparql", "NOT A QUERY")
         problem = json.loads(expect(failure, HTTPStatus.BAD_REQUEST, "application/problem+json"))
         if problem.get("code") != "invalid-query":
             raise RuntimeError(f"invalid SPARQL response did not carry invalid-query: {problem!r}")

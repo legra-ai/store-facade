@@ -12,7 +12,7 @@ autobins = false
 
 [features]
 default = []
-embedded-oxigraph = ["dep:store-facade-oxigraph"]
+embedded-oxigraph = ["dep:spargebra", "dep:sparql-results", "dep:store-facade-oxigraph"]
 
 [[bin]]
 name = "store-facade-with-oxigraph"
@@ -33,13 +33,19 @@ required-features = ["embedded-oxigraph"]
 
 [dependencies]
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
+futures-core.workspace = true
+futures-util.workspace = true
+http-body = "1"
 iri-rfc3987.workspace = true
 mime = "0.3"
 oxigraph.workspace = true
 oxrdf = "0.3.5"
+oxrdfio = { version = "0.2.8", features = ["async-tokio", "rdf-12"] }
 percent-encoding = "2"
 rdf-structural-model.workspace = true
 serde.workspace = true
+spargebra = { version = "=0.4.9", features = ["sep-0002", "sep-0006", "sparql-12"], optional = true }
+sparql-results = { version = "0.4.7", optional = true }
 store-facade-model.workspace = true
 store-facade-sparql-http = { path = "../store-facade-sparql-http" }
 store-facade-oxigraph = { path = "../store-facade-oxigraph", optional = true }
@@ -48,7 +54,6 @@ toml = { version = "1.2", default-features = false, features = ["parse", "serde"
 tokio-util.workspace = true
 
 [dev-dependencies]
-futures-util.workspace = true
 tower = { version = "0.5", features = ["util"] }
 tempfile.workspace = true
 tokio = { workspace = true, features = ["process"] }
