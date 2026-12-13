@@ -12,6 +12,7 @@ mod problem;
 mod problem_code;
 mod query;
 mod query_request;
+mod requirements;
 #[cfg(feature = "embedded-oxigraph")]
 mod result_format;
 mod selector;

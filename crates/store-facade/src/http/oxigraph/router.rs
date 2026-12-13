@@ -38,6 +38,7 @@ use super::super::query::{
     query_routes,
 };
 use super::super::query_request::QueryParameters;
+use super::super::requirements::QueryFeatures;
 use super::super::result_format::{
     GraphFormat,
     ResultFormat,
@@ -45,7 +46,6 @@ use super::super::result_format::{
 };
 use super::super::selector::select_store;
 use super::encoder::ResultEncoder;
-use super::requirements::QueryFeatures;
 use crate::StoreFacade;
 
 /// Mounts store descriptions and the SPARQL 1.1 Protocol query operation

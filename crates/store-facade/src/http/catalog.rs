@@ -22,6 +22,7 @@ use oxigraph::sparql::{
 };
 use store_facade_model::{
     FacadeError,
+    QueryDataset,
     QueryText,
 };
 
@@ -29,6 +30,7 @@ use super::problem::Problem;
 use super::problem_code::ProblemCode;
 use super::query::query_response;
 use super::query_request::QueryParameters;
+use super::requirements::QueryFeatures;
 use crate::catalog::Catalog;
 
 const MAX_RESULT_BYTES: usize = 1024 * 1024;
@@ -45,6 +47,15 @@ pub(super) async fn query(
             ProblemCode::CATALOG_DATASET_SELECTION,
         ));
     }
+    let request = QueryFeatures::read(&text)
+        .and_then(|features| {
+            features.request(catalog.description.iri().clone(), text, QueryDataset::new())
+        })
+        .map_err(Problem::from_query)?;
+    request
+        .check_against(&catalog.description)
+        .map_err(Problem::from_query)?;
+    let text = request.text().clone();
     let slot = catalog
         .query_slots
         .clone()

@@ -32,14 +32,14 @@ use store_facade_model::{
 /// `sf:RDF12Terms`; `FROM NAMED` and `GRAPH` patterns need `sf:NamedGraphs`.
 /// The caller's dataset adds its own requirement in [`QueryRequest`].
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub(super) struct QueryFeatures {
+pub(in crate::http) struct QueryFeatures {
     named_graphs: bool,
     triple_terms: bool,
 }
 
 impl QueryFeatures {
     /// Parses `text` and reads its features.
-    pub(super) fn read(text: &QueryText) -> Result<Self, FacadeError> {
+    pub(in crate::http) fn read(text: &QueryText) -> Result<Self, FacadeError> {
         let query = SparqlParser::new()
             .parse_query(text.as_str())
             .map_err(|error| FacadeError::invalid_query(error.to_string()))?;
@@ -79,7 +79,7 @@ impl QueryFeatures {
     }
 
     /// The checked request for this query.
-    pub(super) fn request(
+    pub(in crate::http) fn request(
         self,
         store: StoreIri,
         text: QueryText,
