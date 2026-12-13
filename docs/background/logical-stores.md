@@ -35,10 +35,10 @@ Both binaries register the read-only Store Catalog as `https://ns.legra.ai/store
 
 ```sh
 curl --get --data-urlencode 'query=SELECT ?store ?language WHERE { ?store <http://www.w3.org/ns/sparql-service-description#supportedLanguage> ?language }' \
-  http://127.0.0.1:8080/store/catalog/sparql/query
+  http://127.0.0.1:8080/store/catalog/sparql
 ```
 
-Use `Store-Iri` or `Store-Ref: catalog` to select it on `/query`. `SELECT` and `ASK` return SPARQL Results JSON. `CONSTRUCT` and `DESCRIBE` return N-Triples. Catalog execution allows four concurrent queries, with a five-second deadline and a 1 MiB serialized response limit. Catalog queries have no remote federation.
+Use `Store-Iri`, `Store-Ref: catalog` or the `store` parameter to select it on `/sparql`. The catalog declares only SPARQL 1.1 Query, so a query that needs named graphs or RDF 1.2 terms returns 422 `feature-unsupported`. `SELECT` and `ASK` return SPARQL Results JSON. `CONSTRUCT` and `DESCRIBE` return N-Triples. Catalog execution allows four concurrent queries, with a five-second deadline and a 1 MiB serialized response limit. Catalog queries have no remote federation.
 
 ## Planned Store Catalog extensions
 

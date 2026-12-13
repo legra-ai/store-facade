@@ -41,6 +41,7 @@ pub struct StoreFacade<S> {
     stores: BTreeMap<StoreIri, S>,
     // bounded: one slug per configured store plus the catalog.
     slugs: BTreeMap<StoreSlug, StoreIri>,
+    default_store: Option<StoreIri>,
 }
 
 impl<S: QueryStore> StoreFacade<S> {
@@ -119,19 +120,37 @@ impl<S: QueryStore> StoreFacade<S> {
             catalog,
             stores,
             slugs,
+            default_store: None,
         })
     }
 
-    /// Resolves all supplied selectors to one configured Store IRI.
+    /// Selects `store` when a request names none.
     ///
     /// # Errors
     ///
-    /// Returns an error if no selector was supplied, a selector names an
-    /// unknown store, or two selectors resolve to different stores.
+    /// [`FacadeError::UnknownStore`] unless `store` is configured or the
+    /// catalog.
+    pub fn with_default_store(mut self, store: StoreIri) -> Result<Self, FacadeError> {
+        self.description(&store)?;
+        self.default_store = Some(store);
+        Ok(self)
+    }
+
+    /// Resolves all supplied selectors to one configured Store IRI, or to
+    /// the default store when none is supplied.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if no selector was supplied and no default store is
+    /// set, a selector names an unknown store, or two selectors resolve to
+    /// different stores.
     pub fn resolve_store(&self, selectors: &[StoreSelector<'_>]) -> Result<&StoreIri, FacadeError> {
-        let (first, rest) = selectors
-            .split_first()
-            .ok_or(FacadeError::MissingStoreSelector)?;
+        let Some((first, rest)) = selectors.split_first() else {
+            return self
+                .default_store
+                .as_ref()
+                .ok_or(FacadeError::MissingStoreSelector);
+        };
         let selected = self.resolve_selector(*first)?;
         for selector in rest {
             if self.resolve_selector(*selector)? != selected {
@@ -157,6 +176,11 @@ impl<S: QueryStore> StoreFacade<S> {
         self.slugs
             .get(slug)
             .ok_or_else(|| FacadeError::UnknownStoreSlug { slug: slug.clone() })
+    }
+
+    /// The Store IRIs served, the catalog's included.
+    pub fn store_iris(&self) -> impl Iterator<Item = &StoreIri> + Clone {
+        core::iter::once(self.catalog.description.iri()).chain(self.stores.keys())
     }
 
     /// Reads the public description for the specified Store IRI.

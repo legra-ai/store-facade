@@ -20,11 +20,17 @@ use oxigraph::sparql::{
     QueryResults,
     SparqlEvaluator,
 };
-use store_facade_model::QueryText;
+use store_facade_model::{
+    FacadeError,
+    QueryDataset,
+    QueryText,
+};
 
 use super::problem::Problem;
+use super::problem_code::ProblemCode;
 use super::query::query_response;
 use super::query_request::QueryParameters;
+use super::requirements::QueryFeatures;
 use crate::catalog::Catalog;
 
 const MAX_RESULT_BYTES: usize = 1024 * 1024;
@@ -35,17 +41,26 @@ pub(super) async fn query(
     parameters: QueryParameters,
     accept: Option<HeaderValue>,
 ) -> Result<Response, Problem> {
-    if !parameters.default_graphs.is_empty() || !parameters.named_graphs.is_empty() {
+    if !parameters.dataset.is_empty() {
         return Err(Problem::new(
             StatusCode::BAD_REQUEST,
-            "catalog-dataset-selection",
+            ProblemCode::CATALOG_DATASET_SELECTION,
         ));
     }
+    let request = QueryFeatures::read(&text)
+        .and_then(|features| {
+            features.request(catalog.description.iri().clone(), text, QueryDataset::new())
+        })
+        .map_err(Problem::from_query)?;
+    request
+        .check_against(&catalog.description)
+        .map_err(Problem::from_query)?;
+    let text = request.text().clone();
     let slot = catalog
         .query_slots
         .clone()
         .try_acquire_owned()
-        .map_err(|_| Problem::new(StatusCode::SERVICE_UNAVAILABLE, "catalog-busy"))?;
+        .map_err(|_| Problem::new(StatusCode::SERVICE_UNAVAILABLE, ProblemCode::CATALOG_BUSY))?;
     let dataset = catalog.dataset.clone();
     let cancellation = oxigraph::sparql::CancellationToken::new();
     let guard = CancelOnDrop(cancellation.clone());
@@ -54,7 +69,12 @@ pub(super) async fn query(
         let query = SparqlEvaluator::new()
             .with_cancellation_token(cancellation)
             .parse_query(text.as_str())
-            .map_err(|_| Problem::new(StatusCode::BAD_REQUEST, "invalid-query"))?;
+            .map_err(|_| {
+                Problem::new(
+                    StatusCode::BAD_REQUEST,
+                    FacadeError::CODE_INVALID_QUERY.into(),
+                )
+            })?;
         let results = query
             .on_store(&dataset)
             .execute()
@@ -67,7 +87,12 @@ pub(super) async fn query(
     });
     let result = tokio::time::timeout(core::time::Duration::from_secs(5), work)
         .await
-        .map_err(|_| Problem::new(StatusCode::GATEWAY_TIMEOUT, "timeout"))?
+        .map_err(|_| {
+            Problem::new(
+                StatusCode::GATEWAY_TIMEOUT,
+                FacadeError::CODE_TIMEOUT.into(),
+            )
+        })?
         .map_err(|_| evaluation_error())?;
     drop(guard);
     result
@@ -98,7 +123,10 @@ fn encode(
 
     let write_error = |error: io::Error| {
         if error.kind() == io::ErrorKind::FileTooLarge {
-            Problem::new(StatusCode::PAYLOAD_TOO_LARGE, "catalog-result-too-large")
+            Problem::new(
+                StatusCode::PAYLOAD_TOO_LARGE,
+                ProblemCode::CATALOG_RESULT_TOO_LARGE,
+            )
         } else {
             evaluation_error()
         }
@@ -165,17 +193,14 @@ fn check_accept(accept: Option<&HeaderValue>, content_type: &str) -> Result<(), 
                 })
         });
         if !accepted {
-            return Err(Problem::new(
-                StatusCode::NOT_ACCEPTABLE,
-                "unsupported-result-format",
-            ));
+            return Err(Problem::not_acceptable());
         }
     }
     Ok(())
 }
 
 fn evaluation_error() -> Problem {
-    Problem::new(StatusCode::BAD_REQUEST, "catalog-query-failed")
+    Problem::new(StatusCode::BAD_REQUEST, ProblemCode::CATALOG_QUERY_FAILED)
 }
 
 #[derive(Default)]
