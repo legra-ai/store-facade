@@ -98,7 +98,8 @@ async fn a_slow_consumer_holds_the_evaluator_at_the_buffer() {
         read += 1;
         assert!(progress.items_produced() <= in_flight(read));
     }
-    assert_eq!(read, ROWS);
+    // The projection precedes the rows.
+    assert_eq!(read, ROWS + 1);
     settled(&progress).await;
 }
 

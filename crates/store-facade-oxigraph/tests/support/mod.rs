@@ -75,8 +75,9 @@ impl ContractBinding for OxigraphContract {
         store.load(RdfFormat::NQuads, Cursor::new(bytes)).await
     }
 
-    fn observe(item: &ResultItem) -> Observation {
-        match item {
+    fn observe(item: &ResultItem) -> Option<Observation> {
+        Some(match item {
+            ResultItem::Variables(_) | ResultItem::Graph => return None,
             ResultItem::Boolean(answer) => Observation::Boolean(*answer),
             ResultItem::Solution(solution) => Observation::Solution(solution.iter().fold(
                 SolutionObservation::new(),
@@ -92,7 +93,7 @@ impl ContractBinding for OxigraphContract {
                 TermText::new(triple.predicate.to_string()),
                 TermText::new(triple.object.to_string()),
             ),
-        }
+        })
     }
 }
 

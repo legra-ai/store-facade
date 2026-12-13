@@ -39,10 +39,15 @@ impl Producer {
                 sink.send(Ok(ResultItem::Boolean(answer)));
             }
             Ok(QueryResults::Solutions(solutions)) => {
-                sink.drain(solutions.map(|solution| solution.map(ResultItem::Solution)));
+                let variables = ResultItem::Variables(solutions.variables().into());
+                if sink.send(Ok(variables)) {
+                    sink.drain(solutions.map(|solution| solution.map(ResultItem::Solution)));
+                }
             }
             Ok(QueryResults::Graph(triples)) => {
-                sink.drain(triples.map(|triple| triple.map(ResultItem::Triple)));
+                if sink.send(Ok(ResultItem::Graph)) {
+                    sink.drain(triples.map(|triple| triple.map(ResultItem::Triple)));
+                }
             }
         }
         sink.progress.finish();

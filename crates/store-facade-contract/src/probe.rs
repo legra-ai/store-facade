@@ -110,7 +110,7 @@ impl<'binding, B: ContractBinding> Probe<'binding, B> {
                 "a contract query returned more than {} items",
                 Self::MAX_OBSERVATIONS
             );
-            observations.push(B::observe(&item?));
+            observations.extend(B::observe(&item?));
         }
         Ok(observations)
     }

@@ -24,6 +24,7 @@ tokio-util.workspace = true
 
 [dev-dependencies]
 futures-util.workspace = true
+iri-rfc3987.workspace = true
 rdf-structural-model.workspace = true
 serde_json.workspace = true
 store-facade-contract.workspace = true

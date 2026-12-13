@@ -30,6 +30,7 @@ use store_facade_model::{
     StoreIri,
     StoreSlug,
 };
+use store_facade_oxigraph::model::Variable;
 use store_facade_oxigraph::{
     OxigraphBinder,
     OxigraphConfig,
@@ -197,6 +198,13 @@ async fn typed_literals_return_canonical_which_is_why_exactness_is_not_declared(
         )
         .await
         .expect("starts");
+    let Some(Ok(ResultItem::Variables(variables))) = stream.next().await else {
+        panic!("expected the projection first");
+    };
+    assert_eq!(
+        variables.iter().map(Variable::as_str).collect::<Vec<_>>(),
+        ["o"]
+    );
     let Some(Ok(ResultItem::Solution(solution))) = stream.next().await else {
         panic!("expected a solution");
     };
