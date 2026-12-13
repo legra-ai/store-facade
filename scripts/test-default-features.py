@@ -1,10 +1,11 @@
-"""Verify that applications using the default library omit the embedded database."""
+"""Verify that applications using the default library omit the optional user-data backend."""
 
 from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-ENGINE_PACKAGES = {"store-facade-oxigraph", "oxigraph", "oxrocksdb-sys"}
+OPTIONAL_PACKAGES = {"store-facade-oxigraph", "oxrocksdb-sys"}
+ENGINE_PACKAGES = OPTIONAL_PACKAGES | {"oxigraph"}
 
 
 def dependencies(*features):
@@ -20,9 +21,12 @@ def dependencies(*features):
 
 
 if __name__ == "__main__":
-    unexpected = ENGINE_PACKAGES & dependencies()
+    default = dependencies()
+    if "oxigraph" not in default:
+        raise SystemExit("Default store-facade is missing the in-memory catalog engine")
+    unexpected = OPTIONAL_PACKAGES & default
     if unexpected:
-        raise SystemExit(f"Default store-facade links the embedded engine: {sorted(unexpected)}")
+        raise SystemExit(f"Default store-facade links the optional user-data engine: {sorted(unexpected)}")
     missing = ENGINE_PACKAGES - dependencies("--features", "embedded-oxigraph")
     if missing:
         raise SystemExit(f"embedded-oxigraph is missing engine packages: {sorted(missing)}")

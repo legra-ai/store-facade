@@ -19,11 +19,12 @@ use axum::routing::get;
 use store_facade_model::QueryStore;
 
 use super::problem::Problem;
+use super::query::catalog_query;
 use super::selector::select_store;
 use super::turtle;
 use crate::StoreFacade;
 
-/// Builds the store-description routes for the supplied facade.
+/// Builds the store-description and local catalog query routes for the facade.
 ///
 /// `GET /store/{slug}/description` selects a store by slug. The shared
 /// `GET /description` accepts `Store-Ref` (a slug) or `Store-Iri`. When
@@ -31,7 +32,17 @@ use crate::StoreFacade;
 /// An embedding application applies its access policy before serving
 /// these routes.
 pub fn description_router<S: QueryStore + 'static>(facade: StoreFacade<S>) -> Router {
-    description_routes().with_state(Arc::new(facade))
+    description_routes()
+        .route("/query", get(catalog_query::<S>).post(catalog_query::<S>))
+        .route(
+            "/store/{slug}/query",
+            get(catalog_query::<S>).post(catalog_query::<S>),
+        )
+        .route(
+            "/store/{slug}/sparql/query",
+            get(catalog_query::<S>).post(catalog_query::<S>),
+        )
+        .with_state(Arc::new(facade))
 }
 
 pub(super) fn description_routes<S: QueryStore + 'static>() -> Router<Arc<StoreFacade<S>>> {

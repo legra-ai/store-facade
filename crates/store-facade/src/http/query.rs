@@ -24,6 +24,7 @@ use store_facade_model::{
     FacadeError,
     QueryLanguage,
     QueryRequest,
+    QueryStore,
 };
 use store_facade_sparql_http::{
     SparqlHttpOptions,
@@ -31,6 +32,7 @@ use store_facade_sparql_http::{
 };
 use tokio_util::sync::CancellationToken;
 
+use super::catalog;
 use super::description::description_routes;
 use super::problem::Problem;
 use super::query_request::QueryParameters;
@@ -60,6 +62,9 @@ async fn query(
     let (text, parameters) =
         QueryParameters::read(&parts.method, &parts.uri, &parts.headers, body).await?;
     let accepted_type = accept_header(&parts.headers)?;
+    if selected == facade.catalog.description.iri() {
+        return catalog::query(&facade.catalog, text, parameters, accepted_type).await;
+    }
     let request = QueryRequest::new(
         selected.clone(),
         QueryLanguage::try_from(SPARQL11_QUERY)?,
@@ -79,7 +84,30 @@ async fn query(
         .await
         .map_err(query_problem)?;
     let (content_type, stream) = result.into_parts();
-    let mut response = (StatusCode::OK, Body::from_stream(stream)).into_response();
+    Ok(query_response(content_type, Body::from_stream(stream)))
+}
+
+pub(super) async fn catalog_query<S: QueryStore>(
+    State(facade): State<Arc<StoreFacade<S>>>,
+    path: Result<Option<Path<String>>, PathRejection>,
+    request: Request,
+) -> Result<Response, Problem> {
+    let (parts, body) = request.into_parts();
+    let selected = select_store(&facade, path, &parts.headers)?;
+    if selected != facade.catalog.description.iri() {
+        return Err(Problem::new(
+            StatusCode::NOT_FOUND,
+            "query-route-unavailable",
+        ));
+    }
+    let (text, parameters) =
+        QueryParameters::read(&parts.method, &parts.uri, &parts.headers, body).await?;
+    let accept = accept_header(&parts.headers)?;
+    catalog::query(&facade.catalog, text, parameters, accept).await
+}
+
+pub(super) fn query_response(content_type: HeaderValue, body: Body) -> Response {
+    let mut response = (StatusCode::OK, body).into_response();
     let headers = response.headers_mut();
     headers.insert(header::CONTENT_TYPE, content_type);
     headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
@@ -87,7 +115,7 @@ async fn query(
         header::X_CONTENT_TYPE_OPTIONS,
         HeaderValue::from_static("nosniff"),
     );
-    Ok(response)
+    response
 }
 
 fn accept_header(headers: &HeaderMap) -> Result<Option<HeaderValue>, Problem> {

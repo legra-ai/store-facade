@@ -16,7 +16,7 @@ publish = false
 
 [dependencies]
 futures-core.workspace = true
-oxigraph.workspace = true
+oxigraph = { workspace = true, features = ["rocksdb"] }
 serde.workspace = true
 store-facade-model.workspace = true
 tokio = { workspace = true, features = ["rt", "sync", "time"] }

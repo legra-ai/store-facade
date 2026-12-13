@@ -18,6 +18,7 @@ use store_facade_model::{
 };
 use tokio_util::sync::CancellationToken;
 
+mod catalog;
 pub mod http;
 
 /// A typed reference supplied by a caller to select a logical store.
@@ -31,12 +32,14 @@ pub enum StoreSelector<'a> {
 
 /// An embedded facade serving stores opened by one binder.
 ///
-/// Construct it at application startup, then use the Store IRI to read a
+/// The built-in catalog is served through the HTTP routers. Construct the
+/// facade at application startup, then use the Store IRI to read a
 /// description or submit a query without starting an HTTP listener.
 pub struct StoreFacade<S> {
+    catalog: catalog::Catalog,
     // bounded: at most MAX_STORES operator-configured bindings.
     stores: BTreeMap<StoreIri, S>,
-    // bounded: one slug per configured store, at most MAX_STORES.
+    // bounded: one slug per configured store plus the catalog.
     slugs: BTreeMap<StoreSlug, StoreIri>,
 }
 
@@ -66,6 +69,11 @@ impl<S: QueryStore> StoreFacade<S> {
                     limit: Self::MAX_STORES,
                 });
             }
+            if binding.store().as_str() == catalog::STORE_IRI {
+                return Err(FacadeError::DuplicateStore {
+                    store: Box::new(binding.store().clone()),
+                });
+            }
             match configured.entry(binding.store().clone()) {
                 Entry::Vacant(entry) => entry.insert(binding),
                 Entry::Occupied(entry) => {
@@ -89,6 +97,9 @@ impl<S: QueryStore> StoreFacade<S> {
                 });
             }
             let slug = description.slug();
+            if slug.as_str() == catalog::STORE_SLUG {
+                return Err(FacadeError::DuplicateStoreSlug { slug: slug.clone() });
+            }
             match slugs.entry(slug.clone()) {
                 Entry::Vacant(entry) => entry.insert(expected.clone()),
                 Entry::Occupied(entry) => {
@@ -99,7 +110,16 @@ impl<S: QueryStore> StoreFacade<S> {
             };
             stores.insert(expected, store);
         }
-        Ok(Self { stores, slugs })
+        let catalog = catalog::Catalog::new(stores.values().map(QueryStore::description))?;
+        slugs.insert(
+            catalog.description.slug().clone(),
+            catalog.description.iri().clone(),
+        );
+        Ok(Self {
+            catalog,
+            stores,
+            slugs,
+        })
     }
 
     /// Resolves all supplied selectors to one configured Store IRI.
@@ -145,6 +165,9 @@ impl<S: QueryStore> StoreFacade<S> {
     ///
     /// [`FacadeError::UnknownStore`] if no binding serves the IRI.
     pub fn description(&self, store: &StoreIri) -> Result<&StoreDescription, FacadeError> {
+        if store == self.catalog.description.iri() {
+            return Ok(&self.catalog.description);
+        }
         Ok(self.store(store)?.description())
     }
 

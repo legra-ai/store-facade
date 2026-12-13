@@ -141,8 +141,44 @@ config.endpoint = "http://{backend_address}/sparql"
     let response = send(address, request).await;
     assert!(response.starts_with("HTTP/1.1 200 OK"), "{response}");
     assert!(!response.ends_with("0\r\n\r\n"), "{response}");
-    facade.kill().await.unwrap();
     backend.abort();
+    assert!(backend.await.unwrap_err().is_cancelled());
+
+    verify_catalog_offline(address).await;
+    facade.kill().await.unwrap();
+}
+
+async fn verify_catalog_offline(address: &str) {
+    let description =
+        "GET /store/catalog/description HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n";
+    let response = send(address, description).await;
+    assert!(response.starts_with("HTTP/1.1 200 OK"), "{response}");
+    assert!(response.contains("https://ns.legra.ai/store-facade/catalog"));
+
+    let catalog_query = "GET /store/catalog/sparql/query?query=SELECT%20%3Fstore%20WHERE%20%7B%20%3Fstore%20%3Chttp%3A%2F%2Fwww.w3.org%2Fns%2Fsparql-service-description%23supportedLanguage%3E%20%3Chttp%3A%2F%2Fwww.w3.org%2Fns%2Fsparql-service-description%23SPARQL11Query%3E%20%7D HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n";
+    let response = send(address, catalog_query).await;
+    assert!(response.starts_with("HTTP/1.1 200 OK"), "{response}");
+    assert!(
+        response.contains("https://example.org/stores/sales"),
+        "{response}"
+    );
+    assert!(
+        response.contains("https://ns.legra.ai/store-facade/catalog"),
+        "{response}"
+    );
+    for query in [
+        "INSERT%20DATA%20%7B%7D",
+        "ASK%20%7B%20SERVICE%20%3Chttp%3A%2F%2F127.0.0.1%3A1%2F%3E%20%7B%3Fs%20%3Fp%20%3Fo%7D%20%7D",
+    ] {
+        let request = format!(
+            "GET /query?query={query} HTTP/1.1\r\nHost: localhost\r\nStore-Ref: catalog\r\nConnection: close\r\n\r\n"
+        );
+        let response = send(address, &request).await;
+        assert!(
+            response.starts_with("HTTP/1.1 400 Bad Request"),
+            "{response}"
+        );
+    }
 }
 
 async fn send(address: &str, request: &str) -> String {

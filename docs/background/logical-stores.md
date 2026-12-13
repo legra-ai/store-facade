@@ -29,11 +29,20 @@ A capability declaration describes the guarantees a caller can rely on. The deli
 
 For reasoning, declare the actual entailment profile and scope. A facade using `owlrl-turbo` or `inference-engine` can publish the forward-chaining profile it supplies. It can satisfy a requirement for GraphDB reasoning behaviour only where the declared guarantees match. A future Legra binding should declare branching in terms of observable guarantees, including branch addressing, isolation and update visibility. Named graph support alone does not supply those guarantees.
 
-## Planned Store Catalog
+## Store Catalog
 
-Every facade registers a built-in Store Catalog at startup under a reserved Store IRI. It is discoverable and addressable through the usual store selectors, advertises its own capabilities and accepts read-only SPARQL through the same interface as other stores. The facade owns writes to its catalog.
+Both binaries register the read-only Store Catalog as `https://ns.legra.ai/store-facade/catalog`, with the reserved slug `catalog`. Its in-memory dataset contains the configured store descriptions and the catalog’s own description. It is loaded at startup from the same RDF used by the HTTP description routes. Catalog queries continue to work when all external backends are offline.
 
-The catalog exposes three kinds of information in a single RDF dataset. All three are available through SPARQL and can be joined in one query.
+```sh
+curl --get --data-urlencode 'query=SELECT ?store ?language WHERE { ?store <http://www.w3.org/ns/sparql-service-description#supportedLanguage> ?language }' \
+  http://127.0.0.1:8080/store/catalog/sparql/query
+```
+
+Use `Store-Iri` or `Store-Ref: catalog` to select it on `/query`. `SELECT` and `ASK` return SPARQL Results JSON. `CONSTRUCT` and `DESCRIBE` return N-Triples. Catalog execution allows four concurrent queries, with a five-second deadline and a 1 MiB serialized response limit. Catalog queries have no remote federation.
+
+## Planned Store Catalog extensions
+
+The facade will update the local catalog with observations. The planned catalog exposes three kinds of information in a single RDF dataset. All three are available through SPARQL and can be joined in one query.
 
 | Information | Contents |
 | --- | --- |
@@ -45,6 +54,6 @@ Use `SELECT` to discover stores and combine capabilities with current load or ou
 
 Every facade embeds Oxigraph for the catalog. Its in-memory query dataset is served locally from configuration and recorded observations, with bounded durable storage for outage history. Catalog queries make no live backend calls, so the catalog stays queryable when every external backend is down. Monitoring an outage of the facade process itself requires another instance or an external observer.
 
-Both binaries embed the catalog engine under this plan. `store-facade-with-oxigraph` additionally allows Oxigraph to be configured as a user data backend. Production data backends can run independently with their own CPU and memory budgets.
+Both binaries embed the catalog engine. `store-facade-with-oxigraph` additionally allows Oxigraph to be configured as a user data backend. Production data backends can run independently with their own CPU and memory budgets.
 
 Visibility applies before query evaluation, including joins and counts. Each authoritative description names one owning facade. Other facades can aggregate permitted records with their owner and observation provenance intact. Catalog results are snapshots. The owning facade checks current authorisation, capabilities, readiness and admission limits at execution. Dataset discovery remains a separate service that can use this catalog to find candidate Store IRIs.
