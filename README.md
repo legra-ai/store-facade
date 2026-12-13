@@ -20,8 +20,8 @@ publishes one crate per repository, so the runtime and backend bindings stay
 
 The default `store-facade` executable queries remote SPARQL endpoints and embeds an in-memory
 engine for the built-in Store Catalog. Enable `embedded-oxigraph` to build
-`store-facade-with-oxigraph`, the local description service with an
-in-process Oxigraph store.
+`store-facade-with-oxigraph`, the local SPARQL query and description service
+over in-process Oxigraph stores.
 
 Use the [remote SPARQL setup guide](docs/remote-sparql.md) to connect an external store.
 

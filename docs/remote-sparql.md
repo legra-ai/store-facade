@@ -107,10 +107,10 @@ curl --fail-with-body \
   --header 'Accept: application/sparql-results+json' \
   --header 'Content-Type: application/sparql-query' \
   --data-binary 'ASK { ?s ?p ?o }' \
-  http://127.0.0.1:8090/store/example/sparql/query
+  http://127.0.0.1:8090/store/example/sparql
 ```
 
-The response should have the same boolean value as the direct backend probe. The backend controls its default dataset. Use an explicit `GRAPH` pattern when your query depends on a particular named graph. For clients that share one query URL, use `/query` with a `Store-Ref: example` or `Store-Iri: https://example.org/stores/example` header. Retrieve the public store description at `http://127.0.0.1:8090/store/example/description`. It identifies the logical store and its capabilities while keeping the configured backend endpoint private.
+The response should have the same boolean value as the direct backend probe. The backend controls its default dataset. Use an explicit `GRAPH` pattern when your query depends on a particular named graph. For clients that share one query URL, use `/sparql` with a `Store-Ref: example` or `Store-Iri: https://example.org/stores/example` header, or a `store=https://example.org/stores/example` parameter. A `default_store` in the configuration answers requests that select none. Retrieve the public store description at `http://127.0.0.1:8090/store/example/description`. It identifies the logical store and its capabilities while keeping the configured backend endpoint private.
 
 ## Check Oxilite compatibility
 
