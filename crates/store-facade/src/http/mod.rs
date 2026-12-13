@@ -9,4 +9,7 @@ mod selector;
 pub(crate) mod turtle;
 
 pub use description::description_router;
-pub use query::sparql_router;
+pub use query::{
+    catalog_router,
+    sparql_router,
+};

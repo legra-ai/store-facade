@@ -87,7 +87,26 @@ async fn query(
     Ok(query_response(content_type, Body::from_stream(stream)))
 }
 
-pub(super) async fn catalog_query<S: QueryStore>(
+/// Mounts public store descriptions and the built-in catalog's read-only
+/// queries.
+///
+/// The configured user-data stores remain available through their descriptions.
+/// Mount the routes behind the host's access policy.
+pub fn catalog_router<S: QueryStore + 'static>(facade: StoreFacade<S>) -> Router {
+    description_routes()
+        .route("/query", get(catalog_query::<S>).post(catalog_query::<S>))
+        .route(
+            "/store/{slug}/query",
+            get(catalog_query::<S>).post(catalog_query::<S>),
+        )
+        .route(
+            "/store/{slug}/sparql/query",
+            get(catalog_query::<S>).post(catalog_query::<S>),
+        )
+        .with_state(Arc::new(facade))
+}
+
+async fn catalog_query<S: QueryStore>(
     State(facade): State<Arc<StoreFacade<S>>>,
     path: Result<Option<Path<String>>, PathRejection>,
     request: Request,
