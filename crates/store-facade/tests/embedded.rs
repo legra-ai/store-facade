@@ -301,6 +301,18 @@ fn multiple_selectors_must_resolve_to_the_same_store() {
 }
 
 #[tokio::test]
+async fn description_router_exposes_no_query_routes() {
+    let request = Request::get("/store/catalog/query?query=ASK%20%7B%7D")
+        .body(Body::empty())
+        .unwrap();
+    let response = store_facade::http::description_router(open())
+        .oneshot(request)
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
 async fn http_descriptions_resolve_path_and_header_selectors() {
     let app = store_facade::http::description_router(open());
     let path = Request::get("/store/sales/description")

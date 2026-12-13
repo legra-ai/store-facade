@@ -1,0 +1,62 @@
+use std::sync::Arc;
+
+use oxigraph::io::RdfFormat;
+use oxigraph::store::Store;
+use rdf_structural_model::LanguageTag;
+use store_facade_model::vocabulary::SPARQL11_QUERY;
+use store_facade_model::{
+    FacadeError,
+    StoreDescription,
+    StoreIri,
+    StoreSlug,
+};
+use tokio::sync::Semaphore;
+
+use crate::http::turtle;
+
+pub(crate) const STORE_IRI: &str = "https://ns.legra.ai/store-facade/catalog";
+pub(crate) const STORE_SLUG: &str = "catalog";
+
+pub(crate) struct Catalog {
+    pub(crate) description: StoreDescription,
+    pub(crate) dataset: Store,
+    pub(crate) query_slots: Arc<Semaphore>,
+}
+
+impl Catalog {
+    pub(crate) fn new<'a>(
+        descriptions: impl IntoIterator<Item = &'a StoreDescription>,
+    ) -> Result<Self, FacadeError> {
+        let description = StoreDescription::builder(
+            StoreIri::try_new(STORE_IRI)?,
+            StoreSlug::try_new(STORE_SLUG)?,
+        )
+        .label(
+            LanguageTag::try_new("en".to_owned()).expect("valid English tag"),
+            "Store Catalog",
+        )
+        .capability(SPARQL11_QUERY)
+        .build()?;
+        let dataset = Store::new().map_err(|_| catalog_error())?;
+        load(&dataset, &description)?;
+        for entry in descriptions {
+            load(&dataset, entry)?;
+        }
+        Ok(Self {
+            description,
+            dataset,
+            query_slots: Arc::new(Semaphore::new(4)),
+        })
+    }
+}
+
+fn load(dataset: &Store, description: &StoreDescription) -> Result<(), FacadeError> {
+    let triples = turtle::render(description)?;
+    dataset
+        .load_from_reader(RdfFormat::NTriples, triples.as_bytes())
+        .map_err(|_| catalog_error())
+}
+
+fn catalog_error() -> FacadeError {
+    FacadeError::backend("the store catalog could not be initialized")
+}

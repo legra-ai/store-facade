@@ -6,7 +6,7 @@ use std::error::Error;
 
 use service::ServiceConfig;
 use store_facade::StoreFacade;
-use store_facade::http::description_router;
+use store_facade::http::catalog_router;
 use store_facade_oxigraph::OxigraphBinder;
 use tokio::net::TcpListener;
 
@@ -18,6 +18,6 @@ async fn main() -> Result<(), Box<dyn Error>> {
         tokio::task::spawn_blocking(move || StoreFacade::bind(&OxigraphBinder, stores)).await??;
     let listener = TcpListener::bind(listen).await?;
     println!("Listening on {}", listener.local_addr()?);
-    axum::serve(listener, description_router(facade)).await?;
+    axum::serve(listener, catalog_router(facade)).await?;
     Ok(())
 }

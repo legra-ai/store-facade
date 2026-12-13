@@ -15,7 +15,7 @@ use store_facade_model::{
     StoreDescription,
 };
 
-pub(super) fn render(description: &StoreDescription) -> Result<String, FacadeError> {
+pub(crate) fn render(description: &StoreDescription) -> Result<String, FacadeError> {
     // bounded: one configured StoreDescription with capped labels and
     // capabilities. This buffers one description and does not read from the
     // store's dataset.

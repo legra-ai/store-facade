@@ -56,7 +56,7 @@ The goal is one caller-facing contract for the full SPARQL 1.2 Query and Update 
 | Operation | Caller-facing outcome |
 | --- | --- |
 | `SELECT` and `ASK` | Streamed bindings or a boolean. Reuse Legra's [sparql-results](https://github.com/legra-ai/sparql-results) types and streaming codecs, and evolve the crate where the supported result formats need more coverage. |
-| `CONSTRUCT` and `DESCRIBE` | A streamed RDF graph through an RDF codec. Backend `DESCRIBE` content can vary. The [built-in catalog](logical-stores.md#planned-store-catalog) defines its own description behaviour. |
+| `CONSTRUCT` and `DESCRIBE` | A streamed RDF graph through an RDF codec. Backend `DESCRIBE` content can vary. The [built-in catalog](logical-stores.md#store-catalog) defines its own description behaviour. |
 | Quad-returning `CONSTRUCT` | An RDF dataset stream that preserves graph names. Advertise this as an explicit extension capability. Standard `CONSTRUCT` returns one graph. |
 | SPARQL Update | A normalized acknowledgement or error for operations including `INSERT`, `DELETE` and `DROP`. If a submitted update loses its connection before an acknowledgement, report that its outcome is unknown. |
 

@@ -18,8 +18,8 @@ Only `store-facade-model` is published for now: the shared release pipeline
 publishes one crate per repository, so the runtime and backend bindings stay
 `publish = false` until it publishes several crates in dependency order.
 
-The default `store-facade` executable queries remote SPARQL endpoints without
-an embedded database engine. Enable `embedded-oxigraph` to build
+The default `store-facade` executable queries remote SPARQL endpoints and embeds an in-memory
+engine for the built-in Store Catalog. Enable `embedded-oxigraph` to build
 `store-facade-with-oxigraph`, the local description service with an
 in-process Oxigraph store.
 

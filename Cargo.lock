@@ -2008,6 +2008,7 @@ dependencies = [
  "futures-util",
  "iri-rfc3987",
  "mime",
+ "oxigraph",
  "oxrdf",
  "percent-encoding",
  "rdf-structural-model",
