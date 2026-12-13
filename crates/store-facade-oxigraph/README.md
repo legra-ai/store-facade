@@ -22,6 +22,14 @@ derived description, which declares:
 - **Streaming.** A query evaluates on a blocking thread that feeds a bounded
   channel of [`ResultBuffer`] items and blocks while it is full, so memory
   stays bounded however large the result is.
+- **Result framing.** A `SELECT` result opens with
+  [`ResultItem::Variables`], the projection, and a `CONSTRUCT` or `DESCRIBE`
+  result with [`ResultItem::Graph`], so a consumer can choose a result
+  format before the first value, even for an empty result.
+- **Datasets.** A request's [`QueryDataset`](store_facade_model::QueryDataset)
+  replaces the query's `FROM` and `FROM NAMED` clauses and the union default
+  graph, as the SPARQL 1.1 Protocol's `default-graph-uri` and
+  `named-graph-uri` parameters do.
 - **Cancellation and timeouts.** Cancelling the caller's token, the
   request's [`QueryTimeout`](store_facade_model::QueryTimeout) elapsing, or
   dropping the stream stops the evaluation, which is checked between rows

@@ -22,6 +22,7 @@ use store_facade_model::{
 use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 
+use crate::dataset::CallerDataset;
 use crate::error::ErrorTranslation;
 use crate::execution::{
     Interruption,
@@ -97,6 +98,7 @@ impl OxigraphStore {
         if self.union_default_graph {
             query.dataset_mut().set_default_graph_as_union();
         }
+        CallerDataset::new(request.dataset()).apply(query.dataset_mut());
         let (sender, receiver) = mpsc::channel(self.buffer.items());
         let progress = QueryProgress::new();
         let release = interruption.release_on_drop();

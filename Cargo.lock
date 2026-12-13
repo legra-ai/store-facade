@@ -2000,6 +2000,7 @@ version = "0.2.25"
 dependencies = [
  "futures-core",
  "futures-util",
+ "iri-rfc3987",
  "oxigraph",
  "rdf-structural-model",
  "serde",

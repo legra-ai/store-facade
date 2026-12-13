@@ -29,6 +29,7 @@ pub trait ContractBinding: Send + Sync {
         quads: &SeedQuads,
     ) -> impl Future<Output = Result<(), FacadeError>> + Send;
 
-    /// Renders one result item.
-    fn observe(item: &<Self::Store as QueryStore>::Item) -> Observation;
+    /// Renders one result item, or `None` for an item that frames the
+    /// result, such as a header, and carries no result value.
+    fn observe(item: &<Self::Store as QueryStore>::Item) -> Option<Observation>;
 }
