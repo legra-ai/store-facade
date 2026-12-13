@@ -11,8 +11,8 @@ use crate::{
     QueryRequest,
 };
 
-/// A BLAKE3 digest identifying a cacheable response by store, language and
-/// query text.
+/// A BLAKE3 digest identifying a cacheable response by store, language,
+/// query text and dataset.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct CacheKey([u8; 32]);
@@ -24,7 +24,9 @@ impl CacheKey {
     /// The key of `request`.
     ///
     /// The preimage is the domain followed by each field, length-prefixed as
-    /// a little-endian `u64`, so no two requests share a preimage.
+    /// a little-endian `u64`, so no two requests share a preimage. A
+    /// specified dataset follows as one tagged field per graph IRI; an empty
+    /// dataset adds nothing.
     #[must_use]
     pub fn for_request(request: &QueryRequest) -> Self {
         let mut hasher = blake3::Hasher::new();
@@ -34,10 +36,24 @@ impl CacheKey {
             request.language().capability().as_str(),
             request.text().as_str(),
         ] {
-            hasher.update(&(field.len() as u64).to_le_bytes());
-            hasher.update(field.as_bytes());
+            Self::field(&mut hasher, field);
+        }
+        let dataset = request.dataset();
+        for (tag, graphs) in [
+            ("default-graph", dataset.default_graphs()),
+            ("named-graph", dataset.named_graphs()),
+        ] {
+            for graph in graphs {
+                Self::field(&mut hasher, tag);
+                Self::field(&mut hasher, graph.as_str());
+            }
         }
         Self(*hasher.finalize().as_bytes())
+    }
+
+    fn field(hasher: &mut blake3::Hasher, field: &str) {
+        hasher.update(&(field.len() as u64).to_le_bytes());
+        hasher.update(field.as_bytes());
     }
 
     /// The digest bytes.

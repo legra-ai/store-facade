@@ -48,6 +48,7 @@ pub use identity::{
 };
 pub use query::{
     CancellableStream,
+    QueryDataset,
     QueryLanguage,
     QueryReadiness,
     QueryRequest,

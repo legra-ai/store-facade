@@ -3,12 +3,16 @@ use serde::{
     Serialize,
 };
 
-use crate::vocabulary::PER_QUERY_TIMEOUT;
+use crate::vocabulary::{
+    NAMED_GRAPHS,
+    PER_QUERY_TIMEOUT,
+};
 use crate::{
     CacheKey,
     Capability,
     DescriptionLimit,
     FacadeError,
+    QueryDataset,
     QueryLanguage,
     QueryText,
     QueryTimeout,
@@ -20,8 +24,9 @@ use crate::{
 /// A language-tagged query addressed to one store.
 ///
 /// Besides its language, a request may require further capabilities
-/// ([`QueryRequest::requiring`]) and carry a [`QueryTimeout`], which requires
-/// [`PER_QUERY_TIMEOUT`].
+/// ([`QueryRequest::requiring`]), carry a [`QueryTimeout`], which requires
+/// [`PER_QUERY_TIMEOUT`], and specify a [`QueryDataset`], whose named graphs
+/// require [`NAMED_GRAPHS`].
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct QueryRequest {
@@ -33,6 +38,8 @@ pub struct QueryRequest {
     requires: RequiredCapabilities,
     #[serde(default)]
     timeout: Option<QueryTimeout>,
+    #[serde(default)]
+    dataset: QueryDataset,
 }
 
 impl QueryRequest {
@@ -48,6 +55,7 @@ impl QueryRequest {
             text,
             requires: RequiredCapabilities::empty(),
             timeout: None,
+            dataset: QueryDataset::new(),
         }
     }
 
@@ -78,6 +86,14 @@ impl QueryRequest {
         self
     }
 
+    /// Evaluates this query against `dataset` instead of the dataset the
+    /// query text or the store specifies.
+    #[must_use]
+    pub fn with_dataset(mut self, dataset: QueryDataset) -> Self {
+        self.dataset = dataset;
+        self
+    }
+
     /// The addressed store.
     #[must_use]
     pub const fn store(&self) -> &StoreIri {
@@ -102,16 +118,26 @@ impl QueryRequest {
         self.timeout
     }
 
+    /// The caller's dataset, empty unless specified.
+    #[must_use]
+    pub const fn dataset(&self) -> &QueryDataset {
+        &self.dataset
+    }
+
     /// What a store must support to answer this request: its language, every
-    /// capability it requires and, with a timeout, [`PER_QUERY_TIMEOUT`].
+    /// capability it requires, with a timeout [`PER_QUERY_TIMEOUT`], and
+    /// with named graphs in its dataset [`NAMED_GRAPHS`].
     #[must_use]
     pub fn required_capabilities(&self) -> RequiredCapabilities {
         let timeout = self.timeout.map(|_| PER_QUERY_TIMEOUT.capability());
+        let named = (!self.dataset.named_graphs().is_empty()).then(|| NAMED_GRAPHS.capability());
         // bounded: the language, at most `MAX_REQUIRED_FEATURES` capabilities
-        // and the timeout stay far below `DescriptionLimit::Capabilities`.
+        // the timeout and named graphs stay far below
+        // `DescriptionLimit::Capabilities`.
         let all = core::iter::once(self.language.capability().clone())
             .chain(self.requires.iter().cloned())
-            .chain(timeout);
+            .chain(timeout)
+            .chain(named);
         RequiredCapabilities::within_limit(all)
     }
 
