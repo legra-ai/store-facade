@@ -9,6 +9,8 @@ pub enum DescriptionLimit {
     Labels,
     /// At most 1,024 bytes of label text.
     LabelBytes,
+    /// At most 256 graph IRIs in one query dataset.
+    DatasetGraphs,
 }
 
 impl DescriptionLimit {
@@ -16,9 +18,9 @@ impl DescriptionLimit {
     #[must_use]
     pub const fn max(self) -> usize {
         match self {
-            Self::Capabilities => 256,
             Self::Labels => 64,
             Self::LabelBytes => 1024,
+            Self::Capabilities | Self::DatasetGraphs => 256,
         }
     }
 }
@@ -29,6 +31,7 @@ impl fmt::Display for DescriptionLimit {
             Self::Capabilities => "capabilities per set",
             Self::Labels => "labels per store",
             Self::LabelBytes => "bytes per label",
+            Self::DatasetGraphs => "graphs per query dataset",
         };
         write!(formatter, "the limit of {} {what}", self.max())
     }
