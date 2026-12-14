@@ -43,14 +43,7 @@ async fn remote_queries_cross_the_listener_and_preserve_results_and_errors() {
 async fn verify_remote_queries() {
     let backend_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let backend_address = backend_listener.local_addr().unwrap();
-    let backend = tokio::spawn(async {
-        axum::serve(
-            backend_listener,
-            Router::new().route("/sparql", post(endpoint)),
-        )
-        .await
-        .unwrap();
-    });
+    let backend = serve_backend(backend_listener);
     let directory = tempfile::tempdir().unwrap();
     let config = directory.path().join("stores.toml");
     tokio::fs::write(
@@ -125,11 +118,43 @@ config.endpoint = "http://{backend_address}/sparql"
     let response = send(address, request).await;
     assert!(response.starts_with("HTTP/1.1 200 OK"), "{response}");
     assert!(!response.ends_with("0\r\n\r\n"), "{response}");
+    expect_readiness(address, true).await;
     backend.abort();
     assert!(backend.await.unwrap_err().is_cancelled());
 
     verify_catalog_offline(address).await;
+    expect_readiness(address, false).await;
+    let recovered = serve_backend(TcpListener::bind(backend_address).await.unwrap());
+    expect_readiness(address, true).await;
+    recovered.abort();
     facade.kill().await.unwrap();
+}
+
+fn serve_backend(listener: TcpListener) -> tokio::task::JoinHandle<()> {
+    tokio::spawn(async {
+        axum::serve(listener, Router::new().route("/sparql", post(endpoint)))
+            .await
+            .unwrap();
+    })
+}
+
+async fn expect_readiness(address: &str, ready: bool) {
+    let query = format!(
+        "PREFIX sf: <https://ns.legra.ai/store-facade#> ASK {{ GRAPH <https://ns.legra.ai/store-facade/catalog/readiness> {{ <https://example.org/stores/sales> sf:queryReady {ready} ; sf:lastProbeAt ?probe ; sf:lastSuccessfulProbeAt ?success . OPTIONAL {{ <https://example.org/stores/sales> sf:probeErrorCode ?error }} FILTER(BOUND(?error) != {ready}) FILTER(?probe >= ?success) }} }}"
+    );
+    let encoded = percent_encoding::utf8_percent_encode(&query, percent_encoding::NON_ALPHANUMERIC);
+    let request = format!(
+        "GET /store/catalog/sparql?query={encoded} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"
+    );
+    for _ in 0..50 {
+        let response = send(address, &request).await;
+        assert!(response.starts_with("HTTP/1.1 200 OK"), "{response}");
+        if response.contains(r#""boolean":true"#) {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    panic!("catalog did not report readiness {ready}");
 }
 
 async fn verify_catalog_offline(address: &str) {
@@ -178,6 +203,9 @@ async fn endpoint(uri: Uri, headers: HeaderMap, body: String) -> impl IntoRespon
         return (StatusCode::BAD_REQUEST, "private backend").into_response();
     }
     let content_type = [(header::CONTENT_TYPE, "application/sparql-results+json")];
+    if body == "ASK { ?subject ?predicate ?object }" {
+        return (content_type, r#"{"head":{},"boolean":false}"#).into_response();
+    }
     if body == "truncated" {
         let result = stream::once(async { Ok::<_, std::io::Error>(Bytes::from_static(b"{")) })
             .chain(stream::once(async {

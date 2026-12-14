@@ -20,6 +20,7 @@ use tokio_util::sync::CancellationToken;
 
 mod catalog;
 pub mod http;
+mod readiness;
 
 /// A typed reference supplied by a caller to select a logical store.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -47,3 +47,16 @@ pub const SF_CAPABILITY_ASSERTION_CLASS: &str =
 pub const SF_CAPABILITY: &str = "https://ns.legra.ai/store-facade#capability";
 /// The Service Description property identifying an assertion's role.
 pub const SF_ROLE: &str = "https://ns.legra.ai/store-facade#role";
+
+/// Whether the latest completed read-only query probe succeeded.
+pub const SF_QUERY_READY: &str = "https://ns.legra.ai/store-facade#queryReady";
+
+/// The completion time of the latest query probe.
+pub const SF_LAST_PROBE_AT: &str = "https://ns.legra.ai/store-facade#lastProbeAt";
+
+/// The completion time of the latest successful query probe.
+pub const SF_LAST_SUCCESSFUL_PROBE_AT: &str =
+    "https://ns.legra.ai/store-facade#lastSuccessfulProbeAt";
+
+/// The public Store Facade error code from the latest failed query probe.
+pub const SF_PROBE_ERROR_CODE: &str = "https://ns.legra.ai/store-facade#probeErrorCode";

@@ -51,6 +51,7 @@ iri-rfc3987.workspace = true
 mime = "0.3"
 oxigraph.workspace = true
 oxrdf = "0.3.5"
+oxsdatatypes = "0.2.5"
 oxrdfio = { version = "0.2.8", features = ["async-tokio", "rdf-12"] }
 percent-encoding = "2"
 rdf-structural-model.workspace = true
