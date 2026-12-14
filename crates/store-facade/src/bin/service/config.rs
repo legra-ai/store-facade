@@ -21,6 +21,8 @@ const MAX_CONFIG_BYTES: usize = 1024 * 1024;
 #[serde(deny_unknown_fields)]
 pub(crate) struct ServiceConfig<C> {
     pub(crate) listen: SocketAddr,
+    #[serde(skip)]
+    pub(crate) catalog_history: PathBuf,
     /// The store a query that selects none goes to.
     #[serde(default)]
     pub(crate) default_store: Option<StoreIri>,
@@ -51,7 +53,10 @@ impl<C: DeserializeOwned> ServiceConfig<C> {
                 io::Error::new(io::ErrorKind::InvalidData, "configuration exceeds 1 MiB").into(),
             );
         }
-        let config: Self = toml::from_str(&text)?;
+        let mut config: Self = toml::from_str(&text)?;
+        let mut history_path = path.as_os_str().to_owned();
+        history_path.push(".catalog-outages.json");
+        config.catalog_history = history_path.into();
         if !config.listen.ip().is_loopback() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,

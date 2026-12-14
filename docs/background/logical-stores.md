@@ -61,9 +61,29 @@ SELECT ?store ?ready ?observed ?lastSuccess ?error WHERE {
 
 The timestamps are `xsd:dateTime` values. Before the first completed probe, readiness is unknown. Failed probes preserve the last successful timestamp and record a public error code. A successful probe clears the failure. Check the observation timestamp when freshness matters. The standalone monitor probes up to eight configured stores at a time with a two-second deadline per probe. Each new round starts on a two-second interval when the previous round has finished.
 
+## Outage history
+
+The catalog publishes observed failures and recoveries in the named graph `https://ns.legra.ai/store-facade/catalog/outages`. Each record has a Store IRI, an observation time, and the readiness state it transitioned to. A failure includes a public probe error code. The first observed failure opens an outage. Repeated probes with the same outcome create no events. The first successful probe after a failure records recovery.
+
+```sparql
+PREFIX sf: <https://ns.legra.ai/store-facade#>
+SELECT ?store ?at ?ready ?error WHERE {
+  GRAPH <https://ns.legra.ai/store-facade/catalog/outages> {
+    ?event a sf:OutageTransition ;
+           sf:observedStore ?store ;
+           sf:transitionAt ?at ;
+           sf:transitionReady ?ready .
+    OPTIONAL { ?event sf:transitionErrorCode ?error }
+  }
+}
+ORDER BY DESC(?at)
+```
+
+Both binaries keep the most recent 32 transitions per configured store in a snapshot next to the configuration file. For `stores.toml`, the path is `stores.toml.catalog-outages.json`. Keep that directory writable and on a persistent volume to retain history across container replacement. Each process holds an exclusive lock for its snapshot. The facade restores the history before accepting requests and persists each transition before publishing it in SPARQL. Live probe observations still start fresh after restart.
+
 ## Planned Store Catalog extensions
 
-The planned catalog will expand the queryable dataset with load and durable outage history.
+The planned catalog will add queryable load metrics and capability delivery details.
 
 | Information | Contents |
 | --- | --- |

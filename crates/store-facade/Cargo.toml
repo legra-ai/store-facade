@@ -43,6 +43,7 @@ path = "tests/http_query/main.rs"
 required-features = ["embedded-oxigraph"]
 
 [dependencies]
+async-fs-io = "0.2.20"
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
 futures-core.workspace = true
 futures-util.workspace = true
@@ -56,6 +57,7 @@ oxrdfio = { version = "0.2.8", features = ["async-tokio", "rdf-12"] }
 percent-encoding = "2"
 rdf-structural-model.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 spargebra = { version = "=0.4.9", features = ["sep-0002", "sep-0006", "sparql-12"] }
 sparql-results = { version = "0.4.7", optional = true }
 store-facade-model.workspace = true
@@ -68,7 +70,6 @@ tokio-util.workspace = true
 [dev-dependencies]
 http-body-util = "0.1"
 peak_alloc = "0.3.0"
-serde_json.workspace = true
 tower = { version = "0.5", features = ["util"] }
 tempfile.workspace = true
 tokio = { workspace = true, features = ["process"] }

@@ -60,3 +60,18 @@ pub const SF_LAST_SUCCESSFUL_PROBE_AT: &str =
 
 /// The public Store Facade error code from the latest failed query probe.
 pub const SF_PROBE_ERROR_CODE: &str = "https://ns.legra.ai/store-facade#probeErrorCode";
+
+/// A recorded failure or recovery of a configured store query path.
+pub const SF_OUTAGE_TRANSITION: &str = "https://ns.legra.ai/store-facade#OutageTransition";
+
+/// The logical store whose query path changed readiness.
+pub const SF_OBSERVED_STORE: &str = "https://ns.legra.ai/store-facade#observedStore";
+
+/// The time at which the facade observed the transition.
+pub const SF_TRANSITION_AT: &str = "https://ns.legra.ai/store-facade#transitionAt";
+
+/// Whether this transition marked the store as ready again.
+pub const SF_TRANSITION_READY: &str = "https://ns.legra.ai/store-facade#transitionReady";
+
+/// The public error code observed when the store became unavailable.
+pub const SF_TRANSITION_ERROR_CODE: &str = "https://ns.legra.ai/store-facade#transitionErrorCode";
