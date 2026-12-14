@@ -221,3 +221,36 @@ sf:probeErrorCode a owl:DatatypeProperty ;
     rdfs:comment "The public Store Facade error code from the latest failed query probe."@en ;
     rdfs:domain sf:Store ;
     rdfs:range xsd:string .
+
+sf:OutageTransition a owl:Class ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
+    rdfs:label "outage transition"@en ;
+    rdfs:comment "A recorded failure or recovery of a configured store query path."@en .
+
+sf:observedStore a owl:ObjectProperty ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
+    rdfs:label "observed store"@en ;
+    rdfs:comment "The logical store whose query path changed readiness."@en ;
+    rdfs:domain sf:OutageTransition ;
+    rdfs:range sf:Store .
+
+sf:transitionAt a owl:DatatypeProperty ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
+    rdfs:label "transition at"@en ;
+    rdfs:comment "The time at which the facade observed the transition."@en ;
+    rdfs:domain sf:OutageTransition ;
+    rdfs:range xsd:dateTime .
+
+sf:transitionReady a owl:DatatypeProperty ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
+    rdfs:label "transition ready"@en ;
+    rdfs:comment "Whether this transition marked the store as ready again."@en ;
+    rdfs:domain sf:OutageTransition ;
+    rdfs:range xsd:boolean .
+
+sf:transitionErrorCode a owl:DatatypeProperty ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
+    rdfs:label "transition error code"@en ;
+    rdfs:comment "The public error code observed when the store became unavailable."@en ;
+    rdfs:domain sf:OutageTransition ;
+    rdfs:range xsd:string .

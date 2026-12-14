@@ -16,12 +16,14 @@ async fn main() -> Result<(), Box<dyn Error>> {
     let ServiceConfig {
         listen,
         default_store,
+        catalog_history,
         stores,
     } = ServiceConfig::from_args("usage: store-facade <config.toml>").await?;
     let mut facade = StoreFacade::bind(&SparqlHttpBinder::new()?, stores)?;
     if let Some(store) = default_store {
         facade = facade.with_default_store(store)?;
     }
+    let facade = facade.with_outage_history(catalog_history).await?;
     let listener = TcpListener::bind(listen).await?;
     println!("Listening on {}", listener.local_addr()?);
     let facade = Arc::new(facade);

@@ -13,9 +13,13 @@ use store_facade_model::{
     StoreIri,
     StoreSlug,
 };
-use tokio::sync::Semaphore;
+use tokio::sync::{
+    Mutex,
+    Semaphore,
+};
 
 use crate::http::turtle;
+use crate::outage_history::OutageHistory;
 
 pub(crate) const STORE_IRI: &str = "https://ns.legra.ai/store-facade/catalog";
 pub(crate) const STORE_SLUG: &str = "catalog";
@@ -23,6 +27,7 @@ pub(crate) const STORE_SLUG: &str = "catalog";
 pub(crate) struct Catalog {
     pub(crate) description: StoreDescription,
     pub(crate) dataset: Store,
+    pub(crate) outages: Option<Mutex<OutageHistory>>,
     pub(crate) query_slots: Arc<Semaphore>,
 }
 
@@ -49,6 +54,7 @@ impl Catalog {
         Ok(Self {
             description,
             dataset,
+            outages: None,
             query_slots: Arc::new(Semaphore::new(4)),
         })
     }

@@ -1,4 +1,6 @@
 use core::time::Duration;
+use std::io;
+use std::path::Path;
 
 use futures_util::{
     StreamExt,
@@ -23,10 +25,15 @@ use store_facade_model::{
     QueryTimeout,
     StoreIri,
 };
+use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
 
 use crate::StoreFacade;
 use crate::catalog::Catalog;
+use crate::outage_history::{
+    OutageHistory,
+    Transition,
+};
 
 const PROBE_INTERVAL: Duration = Duration::from_secs(2);
 const PROBE_TIMEOUT: Duration = Duration::from_secs(2);
@@ -40,6 +47,24 @@ const LAST_SUCCESSFUL_PROBE_AT: NamedNodeRef<'static> =
 const PROBE_ERROR_CODE: NamedNodeRef<'static> = NamedNodeRef::new_unchecked(SF_PROBE_ERROR_CODE);
 
 impl<S: QueryReadiness> StoreFacade<S> {
+    /// Loads and enables durable outage history before the facade starts
+    /// serving.
+    ///
+    /// The history file is exclusively leased until the facade is dropped.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the history cannot be locked, read, or loaded.
+    pub async fn with_outage_history(mut self, path: impl AsRef<Path>) -> io::Result<Self> {
+        let history =
+            OutageHistory::open(path.as_ref(), self.stores.keys(), Self::MAX_STORES).await?;
+        history
+            .load_into(&self.catalog.dataset)
+            .map_err(io::Error::other)?;
+        self.catalog.outages = Some(Mutex::new(history));
+        Ok(self)
+    }
+
     /// Continuously refreshes the catalog's local readiness graph for
     /// configured stores.
     ///
@@ -59,7 +84,22 @@ impl<S: QueryReadiness> StoreFacade<S> {
                 .map(|(iri, store)| async move { (iri, observe(store, deadline).await) })
                 .buffer_unordered(PROBE_CONCURRENCY);
             while let Some((iri, outcome)) = observations.next().await {
-                self.catalog.record_probe(iri, &outcome)?;
+                let now = DateTime::now();
+                let transition = if let Some(history) = &self.catalog.outages {
+                    history
+                        .lock()
+                        .await
+                        .record(iri, now, &outcome)
+                        .await
+                        .map_err(|error| {
+                            FacadeError::backend(format!(
+                                "could not persist catalog outage history: {error}"
+                            ))
+                        })?
+                } else {
+                    None
+                };
+                self.catalog.record_probe(iri, &outcome, now, transition)?;
             }
         }
     }
@@ -81,12 +121,14 @@ impl Catalog {
         &self,
         iri: &StoreIri,
         outcome: &Result<(), FacadeError>,
+        now: DateTime,
+        transition: Option<Transition>,
     ) -> Result<(), FacadeError> {
         let storage_error =
             |_| FacadeError::backend("the catalog could not record a readiness observation");
         let mut transaction = self.dataset.start_transaction().map_err(storage_error)?;
         let subject = NamedNodeRef::new_unchecked(iri.as_str());
-        let now = Literal::new_typed_literal(DateTime::now().to_string(), xsd::DATE_TIME);
+        let now = Literal::new_typed_literal(now.to_string(), xsd::DATE_TIME);
 
         for predicate in [
             QUERY_READY,
@@ -133,6 +175,9 @@ impl Catalog {
                     GRAPH,
                 ));
             }
+        }
+        if let Some(transition) = transition {
+            transition.apply(&mut transaction, iri)?;
         }
         transaction.commit().map_err(storage_error)
     }

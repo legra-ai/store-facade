@@ -1,6 +1,7 @@
 //! Exercise the actual facade binary against a separate HTTP endpoint.
 
 use core::time::Duration;
+use std::path::Path;
 use std::process::Stdio;
 
 use axum::Router;
@@ -64,18 +65,8 @@ config.endpoint = "http://{backend_address}/sparql"
     .await
     .unwrap();
 
-    let mut facade = Command::new(env!("CARGO_BIN_EXE_store-facade"))
-        .arg(config)
-        .stdout(Stdio::piped())
-        .kill_on_drop(true)
-        .spawn()
-        .unwrap();
-    let mut line = String::new();
-    BufReader::new(facade.stdout.take().unwrap())
-        .read_line(&mut line)
-        .await
-        .unwrap();
-    let address = line.trim().strip_prefix("Listening on ").unwrap();
+    let (mut facade, address) = start_facade(&config).await;
+    let address = address.as_str();
 
     let get = "GET /store/sales/sparql?query=ASK%20%7B%7D&default-graph-uri=https%3A%2F%2Fexample.org%2Fgraph HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n";
     let response = send(address, get).await;
@@ -126,8 +117,62 @@ config.endpoint = "http://{backend_address}/sparql"
     expect_readiness(address, false).await;
     let recovered = serve_backend(TcpListener::bind(backend_address).await.unwrap());
     expect_readiness(address, true).await;
-    recovered.abort();
+    assert_outage_history(address).await;
     facade.kill().await.unwrap();
+    let (mut restarted, address) = start_facade(&config).await;
+    assert_outage_history(&address).await;
+    expect_readiness(&address, true).await;
+    assert_outage_history(&address).await;
+    restarted.kill().await.unwrap();
+    recovered.abort();
+}
+
+async fn start_facade(config: &Path) -> (tokio::process::Child, String) {
+    let mut facade = Command::new(env!("CARGO_BIN_EXE_store-facade"))
+        .arg(config)
+        .stdout(Stdio::piped())
+        .kill_on_drop(true)
+        .spawn()
+        .unwrap();
+    let mut line = String::new();
+    BufReader::new(facade.stdout.take().unwrap())
+        .read_line(&mut line)
+        .await
+        .unwrap();
+    let address = line
+        .trim()
+        .strip_prefix("Listening on ")
+        .unwrap()
+        .to_owned();
+    (facade, address)
+}
+
+async fn assert_outage_history(address: &str) {
+    let query = r"
+        PREFIX sf: <https://ns.legra.ai/store-facade#>
+        SELECT (COUNT(?event) AS ?total) (SUM(IF(?ready, 1, 0)) AS ?recoveries)
+        WHERE {
+          GRAPH <https://ns.legra.ai/store-facade/catalog/outages> {
+            ?event a sf:OutageTransition ;
+              sf:observedStore <https://example.org/stores/sales> ;
+              sf:transitionAt ?at ;
+              sf:transitionReady ?ready .
+            OPTIONAL { ?event sf:transitionErrorCode ?error }
+            FILTER(BOUND(?error) != ?ready)
+          }
+        }
+    ";
+    let encoded = percent_encoding::utf8_percent_encode(query, percent_encoding::NON_ALPHANUMERIC);
+    let request = format!(
+        "GET /store/catalog/sparql?query={encoded} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"
+    );
+    let response = send(address, &request).await;
+    assert!(response.starts_with("HTTP/1.1 200 OK"), "{response}");
+    let (_, body) = response.split_once("\r\n\r\n").unwrap();
+    let result: serde_json::Value = serde_json::from_str(body).unwrap();
+    let row = &result["results"]["bindings"][0];
+    assert_eq!(row["total"]["value"], "2", "{response}");
+    assert_eq!(row["recoveries"]["value"], "1", "{response}");
 }
 
 fn serve_backend(listener: TcpListener) -> tokio::task::JoinHandle<()> {
