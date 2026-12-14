@@ -3,6 +3,7 @@
 mod service;
 
 use std::error::Error;
+use std::sync::Arc;
 
 use service::ServiceConfig;
 use store_facade::StoreFacade;
@@ -23,6 +24,10 @@ async fn main() -> Result<(), Box<dyn Error>> {
     }
     let listener = TcpListener::bind(listen).await?;
     println!("Listening on {}", listener.local_addr()?);
-    axum::serve(listener, sparql_router(facade)).await?;
+    let facade = Arc::new(facade);
+    tokio::select! {
+        result = axum::serve(listener, sparql_router(Arc::clone(&facade))) => result?,
+        result = facade.monitor_readiness() => result?,
+    }
     Ok(())
 }

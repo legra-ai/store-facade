@@ -38,11 +38,32 @@ curl --get --data-urlencode 'query=SELECT ?store ?language WHERE { ?store <http:
   http://127.0.0.1:8080/store/catalog/sparql
 ```
 
-Use `Store-Iri`, `Store-Ref: catalog` or the `store` parameter to select it on `/sparql`. The catalog declares only SPARQL 1.1 Query, so a query that needs named graphs or RDF 1.2 terms returns 422 `feature-unsupported`. `SELECT` and `ASK` return SPARQL Results JSON. `CONSTRUCT` and `DESCRIBE` return N-Triples. Catalog execution allows four concurrent queries, with a five-second deadline and a 1 MiB serialized response limit. Catalog queries have no remote federation.
+Use `Store-Iri`, `Store-Ref: catalog` or the `store` parameter to select it on `/sparql`. The catalog supports SPARQL 1.1 Query and named graphs. A query that requires RDF 1.2 terms returns 422 `feature-unsupported`. `SELECT` and `ASK` return SPARQL Results JSON. `CONSTRUCT` and `DESCRIBE` return N-Triples. Catalog execution allows four concurrent queries, with a five-second deadline and a 1 MiB serialized response limit. Catalog queries have no remote federation.
+
+## Live readiness
+
+Both binaries run read-only query probes against configured stores. The catalog publishes the last completed probe in the named graph `https://ns.legra.ai/store-facade/catalog/readiness`, using the Store IRI as the subject. The default graph continues to carry configured descriptions, so a query can join a store's advertised capabilities with its observed readiness.
+
+```sparql
+PREFIX sf: <https://ns.legra.ai/store-facade#>
+SELECT ?store ?ready ?observed ?lastSuccess ?error WHERE {
+  ?store a sf:Store .
+  OPTIONAL {
+    GRAPH <https://ns.legra.ai/store-facade/catalog/readiness> {
+      ?store sf:queryReady ?ready ;
+             sf:lastProbeAt ?observed .
+      OPTIONAL { ?store sf:lastSuccessfulProbeAt ?lastSuccess }
+      OPTIONAL { ?store sf:probeErrorCode ?error }
+    }
+  }
+}
+```
+
+The timestamps are `xsd:dateTime` values. Before the first completed probe, readiness is unknown. Failed probes preserve the last successful timestamp and record a public error code. A successful probe clears the failure. Check the observation timestamp when freshness matters. The standalone monitor probes up to eight configured stores at a time with a two-second deadline per probe. Each new round starts on a two-second interval when the previous round has finished.
 
 ## Planned Store Catalog extensions
 
-The facade will update the local catalog with observations. The planned catalog exposes three kinds of information in a single RDF dataset. All three are available through SPARQL and can be joined in one query.
+The planned catalog will expand the queryable dataset with load and durable outage history.
 
 | Information | Contents |
 | --- | --- |
@@ -50,7 +71,7 @@ The facade will update the local catalog with observations. The planned catalog 
 | Live observations | Current readiness and load, the last successful probe, and the latest observed failure with timestamps. Stale observations are identifiable. A failure observation records what the facade saw, such as a timeout or authentication error. The underlying cause can remain unknown. |
 | Outage history | Timestamped failure and recovery transitions. Retention is bounded and history survives facade restarts. |
 
-Use `SELECT` to discover stores and combine capabilities with current load or outage history. The catalog defines `DESCRIBE <store-iri>` to return the same caller-visible store description and capability assertions as the HTTP description route. Use `CONSTRUCT` to assemble a graph with the desired fields.
+Use `SELECT` to discover stores and combine capabilities with current load or outage history. The planned catalog description contract defines `DESCRIBE <store-iri>` to return the same caller-visible store description and capability assertions as the HTTP description route. Use `CONSTRUCT` to assemble a graph with the desired fields.
 
 Every facade embeds Oxigraph for the catalog. Its in-memory query dataset is served locally from configuration and recorded observations, with bounded durable storage for outage history. Catalog queries make no live backend calls, so the catalog stays queryable when every external backend is down. Monitoring an outage of the facade process itself requires another instance or an external observer.
 

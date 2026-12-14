@@ -3,7 +3,10 @@ use std::sync::Arc;
 use oxigraph::io::RdfFormat;
 use oxigraph::store::Store;
 use rdf_structural_model::LanguageTag;
-use store_facade_model::vocabulary::SPARQL11_QUERY;
+use store_facade_model::vocabulary::{
+    NAMED_GRAPHS,
+    SPARQL11_QUERY,
+};
 use store_facade_model::{
     FacadeError,
     StoreDescription,
@@ -36,6 +39,7 @@ impl Catalog {
             "Store Catalog",
         )
         .capability(SPARQL11_QUERY)
+        .capability(NAMED_GRAPHS)
         .build()?;
         let dataset = Store::new().map_err(|_| catalog_error())?;
         load(&dataset, &description)?;

@@ -59,8 +59,8 @@ pub(super) fn query_routes<S: Clone + Send + Sync + 'static>(
 ///
 /// `/store/{slug}/sparql` and the shared `/sparql` support GET, form POST,
 /// and direct POST. Mount these routes behind the host's access policy.
-pub fn sparql_router(facade: StoreFacade<SparqlHttpStore>) -> Router {
-    query_routes(description_routes(), get(query).post(query)).with_state(Arc::new(facade))
+pub fn sparql_router(facade: impl Into<Arc<StoreFacade<SparqlHttpStore>>>) -> Router {
+    query_routes(description_routes(), get(query).post(query)).with_state(facade.into())
 }
 
 async fn query(

@@ -58,8 +58,8 @@ use crate::StoreFacade;
 /// Results JSON, XML, CSV or TSV, or N-Triples or Turtle for graphs; a
 /// failure after the headers ends the body with a `Sparql-Error` trailer.
 /// Mount the routes behind the host's access policy.
-pub fn oxigraph_router(facade: StoreFacade<OxigraphStore>) -> Router {
-    query_routes(description_routes(), get(query).post(query)).with_state(Arc::new(facade))
+pub fn oxigraph_router(facade: impl Into<Arc<StoreFacade<OxigraphStore>>>) -> Router {
+    query_routes(description_routes(), get(query).post(query)).with_state(facade.into())
 }
 
 async fn query(

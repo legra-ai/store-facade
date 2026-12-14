@@ -191,3 +191,33 @@ ent:RDFS a sd:EntailmentRegime ;
 
 ent:OWL-RDF-Based a sd:EntailmentRegime ;
     rdfs:label "OWL 2 RDF-Based Semantics entailment"@en .
+
+# Live observations belong to the catalog readiness graph.
+
+sf:queryReady a owl:DatatypeProperty ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
+    rdfs:label "query ready"@en ;
+    rdfs:comment "Whether the latest completed read-only query probe succeeded."@en ;
+    rdfs:domain sf:Store ;
+    rdfs:range xsd:boolean .
+
+sf:lastProbeAt a owl:DatatypeProperty ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
+    rdfs:label "last probe at"@en ;
+    rdfs:comment "The completion time of the latest query probe."@en ;
+    rdfs:domain sf:Store ;
+    rdfs:range xsd:dateTime .
+
+sf:lastSuccessfulProbeAt a owl:DatatypeProperty ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
+    rdfs:label "last successful probe at"@en ;
+    rdfs:comment "The completion time of the latest successful query probe."@en ;
+    rdfs:domain sf:Store ;
+    rdfs:range xsd:dateTime .
+
+sf:probeErrorCode a owl:DatatypeProperty ;
+    rdfs:isDefinedBy <https://ns.legra.ai/store-facade> ;
+    rdfs:label "probe error code"@en ;
+    rdfs:comment "The public Store Facade error code from the latest failed query probe."@en ;
+    rdfs:domain sf:Store ;
+    rdfs:range xsd:string .

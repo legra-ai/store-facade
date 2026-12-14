@@ -2,6 +2,7 @@
 
 mod binding;
 mod protocol;
+mod readiness;
 mod result;
 
 pub use binding::{
