@@ -24,8 +24,8 @@ store-facade-sparql-http = { path = "crates/store-facade-sparql-http", version =
 oxigraph = { version = "0.5.13", default-features = false, features = ["rdf-12"] }
 blake3 = "1.8.7"
 futures-core = "0.3.34"
-iri-rfc3987 = "=0.3.20"
-rdf-structural-model = "=0.7.27"
+iri-rfc3987 = "0.3.20"
+rdf-structural-model = "0.7.29"
 serde = { version = "1", features = ["derive"] }
 thiserror = "2"
 tokio-util = { version = "0.7.20", default-features = false }
