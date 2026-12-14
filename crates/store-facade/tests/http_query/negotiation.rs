@@ -145,55 +145,49 @@ async fn negotiates_every_result_format() {
 #[tokio::test]
 async fn a_missing_capability_is_a_typed_422_naming_it() {
     let router = router().await;
-    for (query, missing) in [
-        (
-            "SELECT * WHERE { GRAPH ?g { ?s ?p ?o } }",
-            &["https://ns.legra.ai/store-facade#NamedGraphs"][..],
-        ),
-        (
-            "SELECT * WHERE { ?s ?p <<( <urn:a> <urn:b> <urn:c> )>> }",
-            &[
-                "https://ns.legra.ai/store-facade#SPARQL12Query",
-                "https://ns.legra.ai/store-facade#RDF12Terms",
-            ][..],
-        ),
-    ] {
-        let request = Request::get(format!("/sparql?query={}", encode(query)))
-            .header("store-iri", CATALOG)
+    let query = "SELECT * WHERE { ?s ?p <<( <urn:a> <urn:b> <urn:c> )>> }";
+    let request = Request::get(format!("/sparql?query={}", encode(query)))
+        .header("store-iri", CATALOG)
+        .body(Body::empty())
+        .unwrap();
+    let reply = send(&router, request).await;
+    assert_eq!(
+        reply.status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{}",
+        reply.body
+    );
+    assert_eq!(reply.code(), "feature-unsupported");
+    let document: serde_json::Value = serde_json::from_str(&reply.body).unwrap();
+    assert_eq!(document["type"], "about:blank");
+    assert_eq!(document["status"], 422);
+    let mut named: Vec<&str> = document["capabilities"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|capability| capability.as_str().unwrap())
+        .collect();
+    named.sort_unstable();
+    assert_eq!(
+        named,
+        [
+            "https://ns.legra.ai/store-facade#RDF12Terms",
+            "https://ns.legra.ai/store-facade#SPARQL12Query",
+        ]
+    );
+}
+
+#[tokio::test]
+async fn catalog_and_data_store_accept_named_graph_queries() {
+    let router = router().await;
+    let query = encode("SELECT * WHERE { GRAPH ?g { ?s ?p ?o } }");
+    for slug in ["catalog", "sales"] {
+        let request = Request::get(format!("/store/{slug}/sparql?query={query}"))
             .body(Body::empty())
             .unwrap();
         let reply = send(&router, request).await;
-        assert_eq!(
-            reply.status,
-            StatusCode::UNPROCESSABLE_ENTITY,
-            "{}",
-            reply.body
-        );
-        assert_eq!(reply.code(), "feature-unsupported");
-        let document: serde_json::Value = serde_json::from_str(&reply.body).unwrap();
-        assert_eq!(document["type"], "about:blank");
-        assert_eq!(document["status"], 422);
-        let mut named: Vec<&str> = document["capabilities"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|capability| capability.as_str().unwrap())
-            .collect();
-        named.sort_unstable();
-        let mut expected = missing.to_vec();
-        expected.sort_unstable();
-        assert_eq!(named, expected, "{query}");
+        assert_eq!(reply.status, StatusCode::OK, "{slug}: {}", reply.body);
     }
-    let named_graph_query = Request::get(format!(
-        "/store/sales/sparql?query={}",
-        encode("SELECT * WHERE { GRAPH ?g { ?s ?p ?o } }")
-    ))
-    .body(Body::empty())
-    .unwrap();
-    assert_eq!(
-        send(&router, named_graph_query).await.status,
-        StatusCode::OK
-    );
 }
 
 #[tokio::test]
