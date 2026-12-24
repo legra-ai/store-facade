@@ -14,7 +14,7 @@ autobins = false
 
 [features]
 default = []
-embedded-oxigraph = ["dep:sparql-results", "dep:store-facade-oxigraph"]
+embedded-oxigraph = ["dep:rdf-turtle-codec", "dep:sparql-results", "dep:store-facade-oxigraph"]
 
 [[bin]]
 name = "store-facade-with-oxigraph"
@@ -51,11 +51,12 @@ http-body = "1"
 iri-rfc3987.workspace = true
 mime = "0.3"
 oxigraph.workspace = true
-oxrdf = "0.3.5"
 oxsdatatypes = "0.2.5"
-oxrdfio = { version = "0.2.8", features = ["async-tokio", "rdf-12"] }
 percent-encoding = "2"
+rdf-jsonld-codec.workspace = true
+rdf-line-codec.workspace = true
 rdf-structural-model.workspace = true
+rdf-turtle-codec = { workspace = true, optional = true }
 serde.workspace = true
 serde_json.workspace = true
 spargebra = { version = "=0.4.9", features = ["sep-0002", "sep-0006", "sparql-12"] }
@@ -69,6 +70,8 @@ tokio-util.workspace = true
 
 [dev-dependencies]
 http-body-util = "0.1"
+# The independent parser of the format tests; never a runtime dependency.
+oxrdfio = { version = "0.2.8", features = ["rdf-12"] }
 peak_alloc = "0.3.0"
 tower = { version = "0.5", features = ["util"] }
 tempfile.workspace = true

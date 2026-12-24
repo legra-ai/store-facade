@@ -57,7 +57,7 @@ async fn describe<S: QueryStore>(
     headers: HeaderMap,
 ) -> Result<Response, Problem> {
     let selected = select_store(&facade, path, &headers, None)?;
-    respond(facade.description(selected)?, &headers)
+    respond(facade.description(selected)?, &headers).await
 }
 
 /// Serves the description whose Store IRI has the request's path. When
@@ -82,13 +82,13 @@ async fn describe_at_store_iri<S: QueryStore>(
         .and_then(|value| value.to_str().ok());
     let selected =
         StoreLocation::select(facade.store_iris(), uri.path(), host).ok_or_else(not_found)?;
-    respond(facade.description(selected)?, &headers)
+    respond(facade.description(selected)?, &headers).await
 }
 
-fn respond(description: &StoreDescription, headers: &HeaderMap) -> Result<Response, Problem> {
+async fn respond(description: &StoreDescription, headers: &HeaderMap) -> Result<Response, Problem> {
     let format = DescriptionFormat::negotiate(&Accept::from_headers(headers)?)
         .ok_or_else(Problem::not_acceptable)?;
-    let body = format.render(description)?;
+    let body = format.render(description).await?;
     Ok((
         StatusCode::OK,
         [

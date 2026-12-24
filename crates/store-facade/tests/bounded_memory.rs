@@ -4,6 +4,7 @@
 
 use core::fmt::Write;
 
+use axum::Router;
 use axum::body::Body;
 use axum::http::{
     Request,
@@ -90,19 +91,31 @@ async fn seeded(rows: usize) -> StoreFacade<OxigraphStore> {
     facade
 }
 
-/// Streams every row as TSV and returns the peak heap growth above the
-/// baseline taken just before the request.
-async fn peak_growth(rows: usize) -> usize {
-    let router = oxigraph_router(seeded(rows).await);
-    let request = Request::get(
-        "/store/rows/sparql?query=SELECT%20%3Fs%20%3Fo%20%7B%20%3Fs%20%3Curn%3Ap%3E%20%3Fo%20%7D",
-    )
-    .header("accept", "text/tab-separated-values")
-    .body(Body::empty())
-    .unwrap();
+const SELECT: &str = "SELECT%20%3Fs%20%3Fo%20%7B%20%3Fs%20%3Curn%3Ap%3E%20%3Fo%20%7D";
+/// The engine remembers up to 1,048,576 emitted triples to leave out
+/// duplicates, except those with a blank node subject. A fresh blank node per
+/// row therefore measures the encoder alone.
+const CONSTRUCT: &str = "CONSTRUCT%20%7B%20%5B%5D%20%3Curn%3Ap%3E%20%3Fo%20%7D%20WHERE%20%7B%20%3Fs%20%3Curn%3Ap%3E%20%3Fo%20%7D";
+
+/// A query over every row, a format for its result, and the lines that the
+/// result has besides one per row.
+const RESULTS: [(&str, &str, usize); 3] = [
+    (SELECT, "text/tab-separated-values", 1),
+    (CONSTRUCT, "application/n-triples", 0),
+    (CONSTRUCT, "text/turtle", 0),
+];
+
+/// Streams every row and returns the peak heap growth above the baseline
+/// taken just before the request.
+async fn peak_growth(router: &Router, rows: usize, result: (&str, &str, usize)) -> usize {
+    let (query, accept, extra_lines) = result;
+    let request = Request::get(format!("/store/rows/sparql?query={query}"))
+        .header("accept", accept)
+        .body(Body::empty())
+        .unwrap();
     ALLOCATOR.reset_peak_usage();
     let baseline = ALLOCATOR.current_usage();
-    let response = router.oneshot(request).await.unwrap();
+    let response = router.clone().oneshot(request).await.unwrap();
     assert_eq!(response.status(), StatusCode::OK);
     let mut body = response.into_body();
     let mut lines = 0;
@@ -111,18 +124,25 @@ async fn peak_growth(rows: usize) -> usize {
             lines += data.split(|byte| *byte == b'\n').count() - 1;
         }
     }
-    assert_eq!(lines, rows + 1, "a header and every row");
+    assert_eq!(lines, rows + extra_lines, "{accept}: every row");
     ALLOCATOR.peak_usage().saturating_sub(baseline)
 }
 
 #[tokio::test]
 async fn memory_stays_flat_as_rows_grow_tenfold() {
-    let small = peak_growth(20_000).await;
-    let large = peak_growth(200_000).await;
-    println!("peak growth: {small} bytes for 20,000 rows, {large} bytes for 200,000 rows");
-    assert!(large < 1024 * 1024, "{large} bytes for 200,000 rows");
-    assert!(
-        large <= small + 256 * 1024,
-        "growth rose from {small} to {large} bytes with ten times the rows"
-    );
+    let few = oxigraph_router(seeded(20_000).await);
+    let many = oxigraph_router(seeded(200_000).await);
+    for result in RESULTS {
+        let small = peak_growth(&few, 20_000, result).await;
+        let large = peak_growth(&many, 200_000, result).await;
+        println!(
+            "{}: {small} bytes for 20,000 rows, {large} bytes for 200,000 rows",
+            result.1
+        );
+        assert!(large < 1024 * 1024, "{large} bytes for 200,000 rows");
+        assert!(
+            large <= small + 256 * 1024,
+            "growth rose from {small} to {large} bytes with ten times the rows"
+        );
+    }
 }

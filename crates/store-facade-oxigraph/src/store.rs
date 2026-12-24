@@ -1,10 +1,5 @@
 use core::fmt;
-use std::io::Read;
 
-use oxigraph::io::{
-    RdfFormat,
-    RdfParser,
-};
 use oxigraph::sparql::SparqlEvaluator;
 use oxigraph::store::Store;
 use store_facade_model::vocabulary::{
@@ -19,6 +14,7 @@ use store_facade_model::{
     QueryStore,
     StoreDescription,
 };
+use tokio::io::AsyncRead;
 use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 
@@ -30,9 +26,11 @@ use crate::execution::{
     Producer,
     UpdateRun,
 };
+use crate::load::LoadTask;
 use crate::{
     OxigraphConfig,
     QueryProgress,
+    RdfFormat,
     ResultBuffer,
     ResultStream,
 };
@@ -62,28 +60,25 @@ impl OxigraphStore {
         })
     }
 
-    /// Loads RDF from `reader` on a blocking thread, streaming it in batches
-    /// so memory stays bounded whatever the input size. Operator side: it is
-    /// not part of the caller contract.
+    /// Loads the RDF document that `source` delivers, all of it or nothing.
+    /// Operator side: it is not part of the caller contract.
+    ///
+    /// The document streams: the source is read no faster than the store
+    /// takes the quads, and what a document can make the reader hold is
+    /// limited. Blank nodes are distinct from those of every other load.
+    /// Dropping the future before the end of the document stores nothing.
     ///
     /// # Errors
     ///
-    /// [`FacadeError::Backend`] for unparsable data or a storage failure.
+    /// [`FacadeError::Backend`] for a source that fails, for invalid data,
+    /// with the line and byte at which reading failed, or for a storage
+    /// failure.
     pub async fn load(
         &self,
         format: RdfFormat,
-        reader: impl Read + Send + 'static,
+        source: impl AsyncRead + Send,
     ) -> Result<(), FacadeError> {
-        let store = self.store.clone();
-        tokio::task::spawn_blocking(move || {
-            let mut loader = store.bulk_loader();
-            loader
-                .load_from_reader(RdfParser::from_format(format), reader)
-                .map_err(ErrorTranslation::from_load)?;
-            loader.commit().map_err(ErrorTranslation::from_storage)
-        })
-        .await
-        .map_err(|_| FacadeError::backend("the load task failed"))?
+        LoadTask::new(self.store.clone()).run(format, source).await
     }
 
     fn start_query(

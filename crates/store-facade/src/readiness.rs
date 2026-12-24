@@ -6,8 +6,8 @@ use futures_util::{
     StreamExt,
     stream,
 };
-use oxrdf::vocab::xsd;
-use oxrdf::{
+use oxigraph::model::vocab::xsd;
+use oxigraph::model::{
     Literal,
     NamedNodeRef,
     QuadRef,

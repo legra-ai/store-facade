@@ -1,8 +1,17 @@
-use oxrdfio::{
-    JsonLdProfileSet,
-    RdfFormat,
-    RdfParser,
-    RdfSerializer,
+use core::num::NonZeroUsize;
+
+use iri_rfc3987::Iri;
+use rdf_jsonld_codec::{
+    JsonLdWriter,
+    WriteOptions,
+};
+use rdf_line_codec::{
+    LineEncoder,
+    RdfVersion,
+};
+use rdf_structural_model::{
+    GraphName,
+    Quad,
 };
 use store_facade_model::{
     FacadeError,
@@ -10,7 +19,6 @@ use store_facade_model::{
 };
 
 use super::negotiation::Accept;
-use super::turtle;
 
 /// A representation of a store description.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -40,27 +48,47 @@ impl DescriptionFormat {
     }
 
     /// Writes `description`, which is small by construction.
-    pub(super) fn render(self, description: &StoreDescription) -> Result<String, FacadeError> {
-        let triples = turtle::render(description)?;
+    pub(super) async fn render(
+        self,
+        description: &StoreDescription,
+    ) -> Result<Vec<u8>, FacadeError> {
         match self {
-            Self::Turtle => Ok(triples),
-            Self::JsonLd => Self::json_ld(&triples),
+            Self::Turtle => Self::lines(description),
+            Self::JsonLd => Self::json_ld(description).await,
         }
     }
 
-    fn json_ld(triples: &str) -> Result<String, FacadeError> {
-        let failed = || FacadeError::backend("the store description could not be written");
-        let format = RdfFormat::JsonLd {
-            profile: JsonLdProfileSet::empty(),
+    fn lines(description: &StoreDescription) -> Result<Vec<u8>, FacadeError> {
+        let encoder = LineEncoder::new(RdfVersion::V12, NonZeroUsize::MAX, 0);
+        // bounded: one description of capped labels and capabilities.
+        let mut lines = Vec::new();
+        for triple in description.triples() {
+            encoder
+                .encode_ntriple(&triple, &mut lines)
+                .map_err(|_| Self::failed())?;
+        }
+        Ok(lines)
+    }
+
+    async fn json_ld(description: &StoreDescription) -> Result<Vec<u8>, FacadeError> {
+        let options = WriteOptions {
+            // A description has no blank nodes to scope.
+            scope: Iri::known("urn:store-facade:description"),
+            max_item_bytes: usize::MAX,
+            use_rdf_type: true,
+            use_native_types: false,
+            rdf_direction: None,
         };
         // bounded: one description of capped labels and capabilities.
-        let mut serializer = RdfSerializer::from_format(format).for_writer(Vec::new());
-        for quad in RdfParser::from_format(RdfFormat::NTriples).for_slice(triples.as_bytes()) {
-            serializer
-                .serialize_quad(&quad.map_err(|_| failed())?)
-                .map_err(|_| failed())?;
+        let mut writer = JsonLdWriter::new(Vec::new(), options).grouping_subjects();
+        for triple in description.triples() {
+            let quad = Quad::new(triple, GraphName::Default);
+            writer.write_quad(&quad).await.map_err(|_| Self::failed())?;
         }
-        let bytes = serializer.finish().map_err(|_| failed())?;
-        String::from_utf8(bytes).map_err(|_| failed())
+        writer.finish().await.map_err(|_| Self::failed())
+    }
+
+    fn failed() -> FacadeError {
+        FacadeError::backend("the store description could not be written")
     }
 }

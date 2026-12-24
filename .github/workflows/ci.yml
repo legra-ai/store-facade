@@ -125,6 +125,7 @@ jobs:
           components: rustfmt
       - run: ./scripts/fmt.sh --check
       - run: python3 scripts/test-default-features.py
+      - run: python3 scripts/test-rdf-codecs.py
       - run: cargo test --locked --all-targets --features store-facade/embedded-oxigraph
       - run: cargo test --locked --doc
       - name: Test the default binary against external SPARQL servers

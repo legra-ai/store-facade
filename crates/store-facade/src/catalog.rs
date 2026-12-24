@@ -1,8 +1,18 @@
 use std::sync::Arc;
 
-use oxigraph::io::RdfFormat;
+use oxigraph::model::{
+    GraphName,
+    Literal,
+    NamedNode,
+    Quad,
+    Term,
+};
 use oxigraph::store::Store;
-use rdf_structural_model::LanguageTag;
+use rdf_structural_model::{
+    self as model,
+    LanguageTag,
+    LiteralFacets,
+};
 use store_facade_model::vocabulary::{
     NAMED_GRAPHS,
     SPARQL11_QUERY,
@@ -18,7 +28,6 @@ use tokio::sync::{
     Semaphore,
 };
 
-use crate::http::turtle;
 use crate::outage_history::OutageHistory;
 
 pub(crate) const STORE_IRI: &str = "https://ns.legra.ai/store-facade/catalog";
@@ -61,10 +70,46 @@ impl Catalog {
 }
 
 fn load(dataset: &Store, description: &StoreDescription) -> Result<(), FacadeError> {
-    let triples = turtle::render(description)?;
-    dataset
-        .load_from_reader(RdfFormat::NTriples, triples.as_bytes())
-        .map_err(|_| catalog_error())
+    // bounded: one configured description with capped labels and capabilities.
+    let quads = description
+        .triples()
+        .map(|triple| catalog_quad(&triple))
+        .collect::<Result<Vec<_>, _>>()?;
+    dataset.extend(quads).map_err(|_| catalog_error())
+}
+
+/// A description's triple in the store's terms. A description has no blank
+/// nodes, triple terms or directional labels.
+fn catalog_quad(triple: &model::Triple) -> Result<Quad, FacadeError> {
+    let model::Subject::Iri(subject) = triple.subject() else {
+        return Err(catalog_error());
+    };
+    let object: Term = match triple.object() {
+        model::Term::Iri(iri) => NamedNode::new_unchecked(iri.as_str()).into(),
+        model::Term::Literal(literal) => {
+            let metadata = literal.metadata();
+            match metadata.facets() {
+                LiteralFacets::None => Literal::new_typed_literal(
+                    literal.lexical(),
+                    NamedNode::new_unchecked(metadata.datatype().as_str()),
+                ),
+                // Oxigraph keeps language tags in lower case.
+                LiteralFacets::Language(tag) => Literal::new_language_tagged_literal_unchecked(
+                    literal.lexical(),
+                    tag.as_str().to_ascii_lowercase(),
+                ),
+                LiteralFacets::Directional { .. } => return Err(catalog_error()),
+            }
+            .into()
+        }
+        _ => return Err(catalog_error()),
+    };
+    Ok(Quad::new(
+        NamedNode::new_unchecked(subject.as_str()),
+        NamedNode::new_unchecked(triple.predicate().as_str()),
+        object,
+        GraphName::DefaultGraph,
+    ))
 }
 
 fn catalog_error() -> FacadeError {

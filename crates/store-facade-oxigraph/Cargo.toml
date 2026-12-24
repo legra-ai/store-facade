@@ -13,7 +13,13 @@ categories = ["database"]
 
 [dependencies]
 futures-core.workspace = true
+iri-rfc3987.workspace = true
 oxigraph = { workspace = true, features = ["rocksdb"] }
+rdf-jsonld-codec.workspace = true
+rdf-line-codec.workspace = true
+rdf-structural-model.workspace = true
+rdf-turtle-codec.workspace = true
+rdf-xml-codec.workspace = true
 serde.workspace = true
 store-facade-model.workspace = true
 tokio = { workspace = true, features = ["rt", "sync", "time"] }
@@ -21,8 +27,9 @@ tokio-util.workspace = true
 
 [dev-dependencies]
 futures-util.workspace = true
-iri-rfc3987.workspace = true
-rdf-structural-model.workspace = true
+# The independent parser of the format tests; never a runtime dependency.
+oxrdfio = { version = "0.2.8", features = ["rdf-12"] }
+peak_alloc = "0.3.0"
 serde_json.workspace = true
 store-facade-contract.workspace = true
 tempfile.workspace = true
