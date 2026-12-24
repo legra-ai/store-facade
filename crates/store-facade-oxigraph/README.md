@@ -26,6 +26,16 @@ derived description, which declares:
   [`ResultItem::Variables`], the projection, and a `CONSTRUCT` or `DESCRIBE`
   result with [`ResultItem::Graph`], so a consumer can choose a result
   format before the first value, even for an empty result.
+- **Loading.** [`OxigraphStore::load`] reads N-Triples, N-Quads, Turtle, `TriG`,
+  RDF/XML or JSON-LD from a Tokio `AsyncRead` with the
+  [rdf-line-codec](https://docs.rs/rdf-line-codec),
+  [rdf-turtle-codec](https://docs.rs/rdf-turtle-codec),
+  [rdf-xml-codec](https://docs.rs/rdf-xml-codec) and
+  [rdf-jsonld-codec](https://docs.rs/rdf-jsonld-codec) crates. The source is
+  read no faster than the store takes the quads. A document loads completely
+  or not at all, its blank nodes are its own, and an error names the line and
+  byte. A token or literal may have 16 MiB, a single JSON-LD node object
+  64 MiB; remote JSON-LD contexts and external XML entities are refused.
 - **Datasets.** A request's [`QueryDataset`](store_facade_model::QueryDataset)
   replaces the query's `FROM` and `FROM NAMED` clauses and the union default
   graph, as the SPARQL 1.1 Protocol's `default-graph-uri` and

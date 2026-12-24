@@ -6,6 +6,7 @@ mod dataset;
 mod error;
 mod execution;
 mod item;
+mod load;
 mod progress;
 mod readiness;
 mod store;
@@ -18,7 +19,7 @@ pub use config::{
     ResultBuffer,
 };
 pub use item::ResultItem;
-pub use oxigraph::io::RdfFormat;
+pub use load::RdfFormat;
 pub use oxigraph::model;
 pub use oxigraph::sparql::QuerySolution;
 pub use progress::QueryProgress;

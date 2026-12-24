@@ -8,10 +8,6 @@ use axum::http::{
     StatusCode,
 };
 use axum::response::Response;
-use oxigraph::io::{
-    RdfFormat,
-    RdfSerializer,
-};
 use oxigraph::sparql::results::{
     QueryResultsFormat,
     QueryResultsSerializer,
@@ -26,6 +22,7 @@ use store_facade_model::{
     QueryText,
 };
 
+use super::graph_triple::GraphTriple;
 use super::problem::Problem;
 use super::problem_code::ProblemCode;
 use super::query::query_response;
@@ -153,13 +150,19 @@ fn encode(
             json
         }
         QueryResults::Graph(triples) => {
-            let mut writer = RdfSerializer::from_format(RdfFormat::NTriples).for_writer(&mut out);
+            let encoder = GraphTriple::line_encoder();
+            // bounded: the line of one triple, which the store holds already.
+            let mut line = Vec::new();
             for triple in triples {
-                writer
-                    .serialize_triple(&triple.map_err(|_| evaluation_error())?)
-                    .map_err(write_error)?;
+                let triple = triple.map_err(|_| evaluation_error())?;
+                let triple = GraphTriple::try_new(&triple).map_err(|_| evaluation_error())?;
+                let triple = triple.line_view().map_err(|_| evaluation_error())?;
+                line.clear();
+                encoder
+                    .encode_ntriple(triple, &mut line)
+                    .map_err(|_| evaluation_error())?;
+                out.write_all(&line).map_err(write_error)?;
             }
-            writer.finish().map_err(write_error)?;
             ntriples
         }
     };

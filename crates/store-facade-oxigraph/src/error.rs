@@ -3,10 +3,7 @@ use oxigraph::sparql::{
     SparqlSyntaxError,
     UpdateEvaluationError,
 };
-use oxigraph::store::{
-    LoaderError,
-    StorageError,
-};
+use oxigraph::store::StorageError;
 use store_facade_model::FacadeError;
 
 use crate::execution::Interruption;
@@ -26,14 +23,6 @@ impl ErrorTranslation {
 
     pub(crate) fn from_syntax(error: &SparqlSyntaxError) -> FacadeError {
         FacadeError::invalid_query(error.to_string())
-    }
-
-    pub(crate) fn from_load(error: LoaderError) -> FacadeError {
-        match error {
-            LoaderError::Parsing(parse) => FacadeError::backend(format!("invalid data: {parse}")),
-            LoaderError::Storage(storage) => Self::from_storage(storage),
-            other @ LoaderError::InvalidBaseIri { .. } => FacadeError::backend(other.to_string()),
-        }
     }
 
     pub(crate) fn from_query(

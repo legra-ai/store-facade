@@ -13,20 +13,20 @@ use async_fs_io::{
     ExclusiveLock,
     acquire_exclusive_lock,
 };
-use oxigraph::store::{
-    Store,
-    Transaction,
-};
-use oxrdf::vocab::{
+use oxigraph::model::vocab::{
     rdf,
     xsd,
 };
-use oxrdf::{
+use oxigraph::model::{
     Literal,
     NamedNode,
     NamedNodeRef,
     QuadRef,
     TermRef,
+};
+use oxigraph::store::{
+    Store,
+    Transaction,
 };
 use oxsdatatypes::DateTime;
 use serde::{

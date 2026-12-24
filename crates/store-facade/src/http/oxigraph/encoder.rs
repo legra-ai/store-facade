@@ -1,8 +1,9 @@
 use futures_core::Stream;
 use futures_util::StreamExt;
-use oxrdfio::{
-    RdfFormat,
-    RdfSerializer,
+use rdf_line_codec::LineWriter;
+use rdf_turtle_codec::{
+    RdfVersion,
+    TurtleWriter,
 };
 use sparql_results::bounded::{
     SparqlResult,
@@ -24,6 +25,12 @@ use tokio_util::sync::CancellationToken;
 use super::super::body::{
     ChunkWriter,
     FrameSender,
+};
+use super::super::graph_triple::{
+    GraphTriple,
+    STATEMENT_BYTES,
+    TRIPLE_TERM_DEPTH,
+    UnwritableTerm,
 };
 use super::super::problem_code::ProblemCode;
 use super::super::result_format::{
@@ -53,8 +60,20 @@ impl From<sparql_results::SparqlResultsError> for Stop {
     }
 }
 
-impl From<std::io::Error> for Stop {
-    fn from(_: std::io::Error) -> Self {
+impl From<rdf_line_codec::WriteError> for Stop {
+    fn from(_: rdf_line_codec::WriteError) -> Self {
+        Self::Failed(ProblemCode::MALFORMED_RESULT)
+    }
+}
+
+impl From<rdf_turtle_codec::WriteError> for Stop {
+    fn from(_: rdf_turtle_codec::WriteError) -> Self {
+        Self::Failed(ProblemCode::MALFORMED_RESULT)
+    }
+}
+
+impl From<UnwritableTerm> for Stop {
+    fn from(_: UnwritableTerm) -> Self {
         Self::Failed(ProblemCode::MALFORMED_RESULT)
     }
 }
@@ -174,18 +193,60 @@ where
     }
 
     async fn graph(stream: &mut St, format: GraphFormat, writer: ChunkWriter) -> Result<(), Stop> {
-        let format = match format {
-            GraphFormat::NTriples => RdfFormat::NTriples,
-            GraphFormat::Turtle => RdfFormat::Turtle,
-        };
-        let mut serializer = RdfSerializer::from_format(format).for_tokio_async_writer(writer);
+        let mut triples = TripleWriter::start(format, writer);
         while let Some(item) = stream.next().await {
             let ResultItem::Triple(triple) = item? else {
                 return Err(Stop::Failed(ProblemCode::MALFORMED_RESULT));
             };
-            serializer.serialize_triple(&triple).await?;
+            triples.write(&GraphTriple::try_new(&triple)?).await?;
         }
-        serializer.finish().await?;
+        triples.finish().await
+    }
+}
+
+/// The streaming writer of one graph format.
+enum TripleWriter {
+    NTriples(Box<LineWriter<ChunkWriter>>),
+    Turtle(Box<TurtleWriter<ChunkWriter>>),
+}
+
+impl TripleWriter {
+    fn start(format: GraphFormat, writer: ChunkWriter) -> Self {
+        match format {
+            GraphFormat::NTriples => Self::NTriples(Box::new(LineWriter::with_encoder(
+                writer,
+                GraphTriple::line_encoder(),
+            ))),
+            GraphFormat::Turtle => Self::Turtle(Box::new(
+                TurtleWriter::new(
+                    writer,
+                    GraphTriple::scope(),
+                    RdfVersion::V12,
+                    STATEMENT_BYTES,
+                )
+                .with_triple_nesting_limit(TRIPLE_TERM_DEPTH)
+                .without_version_announcement()
+                .preserving_blank_node_labels(),
+            )),
+        }
+    }
+
+    async fn write(&mut self, triple: &GraphTriple<'_>) -> Result<(), Stop> {
+        match self {
+            Self::NTriples(writer) => {
+                writer.stage_ntriple(triple.line_view()?)?;
+                writer.write_staged().await?;
+            }
+            Self::Turtle(writer) => writer.write_triple(triple.turtle_view()?).await?,
+        }
+        Ok(())
+    }
+
+    async fn finish(self) -> Result<(), Stop> {
+        match self {
+            Self::NTriples(mut writer) => writer.flush().await?,
+            Self::Turtle(writer) => writer.finish().await.map(drop)?,
+        }
         Ok(())
     }
 }
