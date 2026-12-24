@@ -27,11 +27,14 @@ impl LoadTask {
         format: RdfFormat,
         source: impl AsyncRead + Send,
     ) -> Result<(), FacadeError> {
-        let source = pin!(source);
-        let document = Document::open(format, source)?;
-        let (sender, feed) = QuadFeed::channel();
-        let stored = tokio::task::spawn_blocking(move || self.store(feed));
-        let read = sender.send_all(document).await;
+        // The source is dropped once it is read, before the store commits.
+        let (stored, read) = {
+            let source = pin!(source);
+            let document = Document::open(format, source)?;
+            let (sender, feed) = QuadFeed::channel();
+            let stored = tokio::task::spawn_blocking(move || self.store(feed));
+            (stored, sender.send_all(document).await)
+        };
         let stored = stored
             .await
             .map_err(|_| FacadeError::backend("the load task failed"))?;
