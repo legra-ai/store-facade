@@ -27,9 +27,9 @@ futures-core = "0.3.34"
 iri-rfc3987 = "0.3.27"
 rdf-line-codec = "0.0.29"
 rdf-structural-model = "0.7.40"
-rdf-jsonld-codec = "0.0.21"
-rdf-turtle-codec = "0.0.31"
-rdf-xml-codec = "0.0.31"
+rdf-jsonld-codec = "0.0.23"
+rdf-turtle-codec = "0.0.36"
+rdf-xml-codec = "0.0.34"
 serde = { version = "1", features = ["derive"] }
 thiserror = "2"
 tokio-util = { version = "0.7.20", default-features = false }
