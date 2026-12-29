@@ -6,9 +6,39 @@ updates:
       interval: cron
       cronjob: "40 8 * * *"
       timezone: Etc/UTC
+    # Our own crates do not wait the three days that others do.
+    cooldown:
+      default-days: 3
+      exclude:
+        - async-fs-io
+        - datalog-structural-model
+        - 'iri-*'
+        - memory-budget
+        - 'owl-*'
+        - 'rdf-*'
+        - rhusky
+        - sort-governor
+        - xml-input
+        - xsd-datatypes
     allow:
       - dependency-type: all
     groups:
+      # Dependabot leaves 0.0.x out of `compatible`. On their own our codecs stop
+      # at the last version that fits the other crates in the lock file, so they
+      # move together with the crates that they build on.
+      own-crates:
+        applies-to: version-updates
+        patterns:
+          - async-fs-io
+          - datalog-structural-model
+          - 'iri-*'
+          - memory-budget
+          - 'owl-*'
+          - 'rdf-*'
+          - rhusky
+          - sort-governor
+          - xml-input
+          - xsd-datatypes
       compatible:
         update-types: [minor, patch]
         patterns: ['*']
