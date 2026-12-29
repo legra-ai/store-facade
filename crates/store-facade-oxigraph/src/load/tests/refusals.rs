@@ -51,7 +51,10 @@ async fn remote_contexts_and_external_entities_are_refused() {
     let xml = r#"<!DOCTYPE r [<!ENTITY x SYSTEM "file:///etc/passwd">]>
 <r:RDF xmlns:r="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:e="urn:e:"><r:Description><e:p>&x;</e:p></r:Description></r:RDF>"#;
     let message = refusal(RdfFormat::RdfXml, xml).await;
-    assert!(message.contains("never fetched"), "{message}");
+    assert!(
+        message.contains("nothing external is ever fetched"),
+        "{message}"
+    );
 }
 
 #[tokio::test]
