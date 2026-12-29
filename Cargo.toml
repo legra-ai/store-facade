@@ -25,11 +25,11 @@ oxigraph = { version = "0.5.13", default-features = false, features = ["rdf-12"]
 blake3 = "1.8.7"
 futures-core = "0.3.34"
 iri-rfc3987 = "0.3.27"
-rdf-line-codec = "0.0.29"
+rdf-line-codec = "0.0.41"
 rdf-structural-model = "0.7.40"
-rdf-jsonld-codec = "0.0.23"
-rdf-turtle-codec = "0.0.36"
-rdf-xml-codec = "0.0.34"
+rdf-jsonld-codec = "0.0.54"
+rdf-turtle-codec = "0.0.63"
+rdf-xml-codec = "0.0.55"
 serde = { version = "1", features = ["derive"] }
 thiserror = "2"
 tokio-util = { version = "0.7.20", default-features = false }
