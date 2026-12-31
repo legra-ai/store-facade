@@ -28,7 +28,7 @@ iri-rfc3987 = "0.3.27"
 rdf-line-codec = "0.0.42"
 rdf-structural-model = "0.7.40"
 rdf-jsonld-codec = "0.0.59"
-rdf-turtle-codec = "0.0.68"
+rdf-turtle-codec = "0.0.69"
 rdf-xml-codec = "0.0.61"
 serde = { version = "1", features = ["derive"] }
 thiserror = "2"
