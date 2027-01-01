@@ -187,9 +187,9 @@ dependencies = [
 
 [[package]]
 name = "bitflags"
-version = "2.13.2"
+version = "2.13.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
+checksum = "c2d47281998f4d2ec3a63acf067df95af90e24463102b0e318f2bc3a979722cf"
 
 [[package]]
 name = "blake3"
@@ -857,9 +857,9 @@ checksum = "007d6e6b91097094791302ccc6cd0588e0700ddac5c6829035bcd71eff4dc433"
 
 [[package]]
 name = "iri-namespace"
-version = "0.2.53"
+version = "0.2.54"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "12515443a77518fcdf8434acddbbc538aaabda9490350a5e572e26880be9feb3"
+checksum = "be192f6351945ad2fe8afdd597129da8a39a60bce5cf9c2044490539aff618c7"
 dependencies = [
  "borrow-or-share",
  "iri-rfc3987",
@@ -1540,9 +1540,9 @@ dependencies = [
 
 [[package]]
 name = "rdf-jsonld-codec"
-version = "0.0.59"
+version = "0.0.66"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "36aa7f3bccf4f0e9c3ad94c521ba090a54af663d27b8df6cb0fc6135f3490831"
+checksum = "c29277eaf6edd77385765c2d0e49603669fbef41b182aaf468cbbc6e86b271bd"
 dependencies = [
  "borrow-or-share",
  "iri-rfc3987",
@@ -1589,9 +1589,9 @@ dependencies = [
 
 [[package]]
 name = "rdf-turtle-codec"
-version = "0.0.69"
+version = "0.0.71"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f8cba3c0239f0c2e28b1bfdcd5f15cb170be3a158b8805b2252369918abb97a1"
+checksum = "cc442e5d5302d265792116731f29a03bcddd032e558b6f1c3fe8dc13c88287a4"
 dependencies = [
  "borrow-or-share",
  "iri-namespace",
@@ -1618,9 +1618,9 @@ dependencies = [
 
 [[package]]
 name = "rdf-xml-codec"
-version = "0.0.61"
+version = "0.0.64"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "06ee61a89181c35078c808e939948a0e8c272640edec0a55a154880c42170368"
+checksum = "1c5d6678a7fdb25ad9587ed17cd8329ced0a0da91ad2e9d485d54c76f3b2d45c"
 dependencies = [
  "borrow-or-share",
  "iri-namespace",
@@ -2862,9 +2862,9 @@ dependencies = [
 
 [[package]]
 name = "xsd-datatypes"
-version = "0.1.0-alpha.19"
+version = "0.1.0-alpha.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ad121908a5d488f11da3d76d2a22ff93cfb238d0fef638d5dc15ca2e8c409acb"
+checksum = "b01b20acfe867d9a1cc0cafe8883427e608606155077283459eace5881622e17"
 dependencies = [
  "num-bigint",
  "rhusky",
